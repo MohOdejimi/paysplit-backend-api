@@ -1,0 +1,78 @@
+# Tool Choices
+
+PaySplit is built to the brief's constraints: free tiers only, real provider sandboxes (no mocks for external services), and no real money movement. Every vendor sits behind a provider interface (`PaymentProvider`, `VerificationProvider`, `EmailProvider`), so the split engine, ledger and API never import vendor code, and a provider can be swapped by adding an adapter.
+
+## Summary
+
+| Concern | Choice | Main reason | Alternatives considered |
+|---|---|---|---|
+| Language / framework | Python 3.12 + FastAPI | Typed request/response models, async I/O for provider calls, OpenAPI spec generated from code | Django REST Framework, Node/NestJS |
+| ORM / migrations | SQLAlchemy 2.0 + Alembic | Explicit transactions and row locks needed for the ledger and split execution | Django ORM, raw SQL |
+| Database | PostgreSQL on Supabase (free tier) | ACID transactions, unique constraints for idempotency, `SELECT … FOR UPDATE`; existing account | Neon, Railway Postgres |
+| Payments (salary account, pay-ins, payouts) | Flutterwave (test mode) | Only tested provider whose sandbox allowed both virtual accounts and payouts on this account | Paystack (blocked, see below), Korapay (signup under review) |
+| Identity / KYC | Smile ID (sandbox) | Nigerian BVN/NIN lookup + selfie match + liveness in one Biometric KYC job, signed webhooks, deterministic test identities | Dojah (signup failed), Prembly |
+| Transactional email | Brevo (free tier) | Sends to any recipient from a verified single sender without owning a domain | Resend (without a verified domain it only sends to the account owner) |
+| Hosting | Render (free web service) | Git-push deploys, HTTPS, env-var secrets, published outbound IPs (needed for Flutterwave IP whitelisting) | Railway, Fly.io |
+| Scheduler | External cron (cron-job.org / GitHub Actions) calling protected `/jobs/*` endpoints | Render free tier sleeps and has no free cron; jobs are idempotent HTTP calls | Render Cron (paid), APScheduler in-process (lost when instance sleeps) |
+| Error monitoring | Sentry (free tier) | Exception tracking with request context; PII scrubbing | Logs only |
+| Auth | Own implementation: Argon2 password hashing, short-lived JWT access tokens, rotating hashed refresh tokens, email verification via Brevo | Full control over sessions, revocation, rate limiting and audit logs, and over the separation between authentication and KYC | Supabase Auth, Auth0 |
+| Testing | pytest | Unit tests for the pure split engine and ledger invariants; integration tests for auth, authorisation/IDOR, webhooks and idempotency | — |
+
+## Payments: why Flutterwave
+
+The PRD needs three things from the payment provider: a dedicated collection account per user, notification of confirmed pay-ins, and payouts to external bank accounts with success or failure reporting. Each candidate was tested against those three before any code was written.
+
+**Paystack (first choice, rejected).** Paystack's test mode blocked both required features for an unregistered ("starter") business:
+
+```
+POST /dedicated_account -> 403
+{"status": false, "message": "Dedicated NUBAN is not available for your business",
+ "code": "feature_unavailable"}
+
+POST /transfer -> 400
+{"status": false, "message": "You cannot initiate third party payouts as a starter business",
+ "code": "transfer_unavailable"}
+```
+
+Paystack's documentation also says Dedicated Virtual Accounts are only available to registered businesses that have completed go-live, and that test transfers always succeed, which would have left the failure path untestable.
+
+**Korapay (second choice, pending).** Its sandbox documentation covers virtual accounts, a sandbox credit endpoint and payouts with failure test accounts. Account access was still under business review at decision time.
+
+**Flutterwave (selected).** Verified in test mode:
+
+- `POST /v3/virtual-account-numbers` with `is_permanent: true` created a static NGN virtual account (Mock Bank). This is the user's salary collection account.
+- `POST /v3/transfers` queued payouts. Flutterwave's documented reference suffixes produce real sandbox outcomes: `_PMCKDU_1` settled `SUCCESSFUL` and `_PMCK_ST_FDU_1` settled `FAILED`. Both were confirmed by `GET /v3/transfers/{id}` and by webhooks. This lets the transfer state machine, ledger reversal and notifications be exercised against the provider instead of only through fixtures.
+- Webhooks are authenticated with the `verif-hash` header (a shared secret, compared in constant time) and retried up to 3 times.
+
+Trade-offs:
+
+- Flutterwave does not document a way to credit a test virtual account. The admin pay-in endpoint (`POST /admin/payins`) therefore sends a synthetic `charge.completed` event through the **same** webhook verification, deduplication and ledger pipeline as a real pay-in. Only the source of the event differs.
+- Flutterwave requires IP whitelisting for transfers. Render's outbound IPs are added to the whitelist.
+- Webhook payload shapes vary: the documentation shows `{"event": "transfer.completed", "data": {...}}`, while the sandbox delivered `{"event.type": "Transfer", "transfer": {...}}`. The adapter normalises both into one internal event, and every event is re-verified with a status API call before it changes state.
+- Flutterwave amounts are naira decimals. The adapter converts at the boundary, and the ledger stores integer kobo everywhere.
+
+## KYC: why Smile ID
+
+The PRD requires Nigerian BVN or NIN verification plus liveness before any financial action. Dojah, the provider suggested in the scope documents, could not be used because account signup failed. Smile ID's Biometric KYC covers the whole requirement in one asynchronous job: ID authority lookup (BVN / NIN_V2), selfie-to-ID face match, and liveness and anti-spoofing.
+
+- The sandbox (`testapi.smileidentity.com`) returns deterministic outcomes for documented test identities (`clear`, `attention`, `block`, `error`), so every KYC status can be demonstrated.
+- The verdict is accepted **only** from the signed webhook (`Response-Signature`, HMAC-SHA256), never from client callbacks. The API key stays server-side; clients receive only short-lived tokens.
+- Smile ID's webhook signature authenticates the sender but does not cover the payload, so the job result is re-fetched from Smile ID before KYC state changes.
+- Verified in sandbox: all four outcomes (clear, attention, block, error) were submitted with the NIN (`NATIONAL_ID`) type and delivered as signed webhooks.
+
+## Email: why Brevo
+
+Email verification and password reset must reach arbitrary test users during the demo. Resend's free tier, without a verified domain, only delivers to the account owner's address. Brevo's free tier delivers to any recipient from a single verified sender, which is enough for a sandbox assessment. The trade-off: a free-mail sender address can land in spam, and a verified custom domain would fix that in production.
+
+## Database and money handling
+
+- PostgreSQL provides transactions, unique constraints and row-level locking. These are what make split execution and webhook processing idempotent under retries and concurrency: a unique pay-in reference, one split execution per pay-in, and a unique transfer reference per allocation.
+- Money is stored as integer kobo with an explicit currency, and there is no floating-point arithmetic anywhere.
+- Every money movement is a double-entry journal entry whose postings sum to zero. Balances are derived from postings, and entries are never updated, only reversed.
+- Supabase is used purely as managed Postgres through its connection pooler. Supabase Auth, its auto-generated APIs and storage are not used.
+
+## Known limitations
+
+- Pay-ins to the test virtual account are simulated through the admin pay-in endpoint (see Payments).
+- The free hosting tier sleeps when idle, so the first request after idle is slow. External cron calls keep scheduled work running.
+- Brevo's free-tier sending limits apply, and emails sent from a free-mail sender may land in spam.

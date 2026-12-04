@@ -1,0 +1,125 @@
+{
+  "headers": {
+    "Response-Signature": "pxUOcW0V4hWNOHa6gRrHZFHUJYsDeO5rFSNGArf5yzA=",
+    "Response-Timestamp": "2026-12-04T19:38:15.818Z"
+  },
+  "body": {
+    "antifraud": null,
+    "completed_at": "2026-12-04T19:38:10.460743",
+    "consent": {
+      "event": [
+        {
+          "entity_id": "",
+          "event_state": "consent given",
+          "event_time": "1970-01-01T00:00:00.000Z",
+          "event_type": "explicit",
+          "validity_duration": 157784760
+        }
+      ],
+      "language": null,
+      "pii_principal_id": "",
+      "privacy_notice": null,
+      "purposes": [
+        {
+          "collection_method": [
+            "explicit"
+          ],
+          "geographic_restrictions": "Processing limited to declared jurisdictions",
+          "jurisdiction": [
+            "EU (GDPR)",
+            "ZA (POPIA)"
+          ],
+          "lawful_basis": [
+            "consent",
+            "legitimate_interest",
+            "contract",
+            "legal_obligation"
+          ],
+          "pii_controllers": [
+            "SmileID",
+            "Talent Nation"
+          ],
+          "pii_information": [
+            {
+              "pii_optional": false,
+              "pii_type": "Given Names",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Last Name",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Email",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "ID Number",
+              "sensitive_pii_category": true,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Selfie",
+              "sensitive_pii_category": true,
+              "special_pii_category": true
+            }
+          ],
+          "privacy_rights": {
+            "Right Not to be Subject to Automated Decision-Making": "https://dsar.smile.id",
+            "Right to Access": "https://dsar.smile.id",
+            "Right to Data Portability": "https://dsar.smile.id",
+            "Right to Erasure": "https://dsar.smile.id",
+            "Right to Object": "https://dsar.smile.id",
+            "Right to Rectification": "https://dsar.smile.id",
+            "Right to Restrict Processing": "https://dsar.smile.id",
+            "Right to Withdraw Consent": "https://dsar.smile.id"
+          },
+          "processing_locations": [
+            "IE",
+            "ZA"
+          ],
+          "processing_method": [
+            "collect",
+            "store",
+            "verify"
+          ],
+          "purpose": "Identity Verification",
+          "retention_period": 157784760,
+          "storage_locations": [
+            "IE"
+          ],
+          "withdrawal_method": "https://dsar.smile.id"
+        }
+      ],
+      "record_id": "",
+      "schema_version": "ISO27560-v1"
+    },
+    "created_at": "2026-12-04T19:38:10.178683",
+    "device_signals": null,
+    "id_fields": null,
+    "image_links": null,
+    "kyc_receipt": null,
+    "message": "Error: external service unavailable",
+    "partner_params": {
+      "job_id": "job_01m9190nvdensrysrq61r64pbz",
+      "user_id": "user_01m9190nveewxrf9vc4spjz15h",
+      "reference": "spike-error-5eb1bb66"
+    },
+    "product": "biometric_kyc",
+    "reason": "service_unavailable",
+    "status": "error",
+    "user_provided_info": {
+      "email": "ngozi.downsworth@example.com",
+      "given_names": "Ngozi Ifeoma",
+      "last_name": "Downsworth",
+      "phone_number": null
+    }
+  }
+}

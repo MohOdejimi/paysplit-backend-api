@@ -1,0 +1,251 @@
+{
+  "headers": {
+    "Response-Signature": "fHkoPd1W3HAG6Hnn1wHJTzT68veSsRhPBUwpUHsU5Dk=",
+    "Response-Timestamp": "2026-12-04T19:38:17.797Z"
+  },
+  "body": {
+    "antifraud": {
+      "fraud_risk": {
+        "indicator_details": {
+          "identity_attributes_risk": {
+            "descriptions": [
+              "The email address has limited history across the Smile ID network."
+            ],
+            "tags": [
+              {
+                "description": "The email address has limited history across the Smile ID network.",
+                "tag": "Limited email history"
+              }
+            ]
+          },
+          "device_trust": {
+            "descriptions": [
+              "The device showed signs of having been modified from its standard configuration."
+            ],
+            "tags": [
+              {
+                "description": "The device showed signs of having been modified from its standard configuration.",
+                "tag": "Possibly modified device"
+              }
+            ]
+          }
+        },
+        "risk_indicators": [
+          "identity_attributes_risk",
+          "device_trust"
+        ],
+        "risk_level": "medium",
+        "risk_score": 45
+      },
+      "smile_secure": {
+        "message": "Suspect Users Found",
+        "status": "attention",
+        "suspect_users": [
+          {
+            "reasons": [
+              "same-face",
+              "same-id-number"
+            ],
+            "user_id": "user_01m9190hmfepxsm1tvavz6h3p3"
+          }
+        ]
+      },
+      "summary": {
+        "fraud_detected": true,
+        "fraud_sources": [
+          "fraud_risk",
+          "smile_secure"
+        ]
+      }
+    },
+    "completed_at": "2026-12-04T19:38:09.362069",
+    "consent": {
+      "event": [
+        {
+          "entity_id": "",
+          "event_state": "consent given",
+          "event_time": "1970-01-01T00:00:00.000Z",
+          "event_type": "explicit",
+          "validity_duration": 157784760
+        }
+      ],
+      "language": null,
+      "pii_principal_id": "",
+      "privacy_notice": null,
+      "purposes": [
+        {
+          "collection_method": [
+            "explicit"
+          ],
+          "geographic_restrictions": "Processing limited to declared jurisdictions",
+          "jurisdiction": [
+            "EU (GDPR)",
+            "ZA (POPIA)"
+          ],
+          "lawful_basis": [
+            "consent",
+            "legitimate_interest",
+            "contract",
+            "legal_obligation"
+          ],
+          "pii_controllers": [
+            "SmileID",
+            "Talent Nation"
+          ],
+          "pii_information": [
+            {
+              "pii_optional": false,
+              "pii_type": "Given Names",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Last Name",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Email",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "ID Number",
+              "sensitive_pii_category": true,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Selfie",
+              "sensitive_pii_category": true,
+              "special_pii_category": true
+            }
+          ],
+          "privacy_rights": {
+            "Right Not to be Subject to Automated Decision-Making": "https://dsar.smile.id",
+            "Right to Access": "https://dsar.smile.id",
+            "Right to Data Portability": "https://dsar.smile.id",
+            "Right to Erasure": "https://dsar.smile.id",
+            "Right to Object": "https://dsar.smile.id",
+            "Right to Rectification": "https://dsar.smile.id",
+            "Right to Restrict Processing": "https://dsar.smile.id",
+            "Right to Withdraw Consent": "https://dsar.smile.id"
+          },
+          "processing_locations": [
+            "IE",
+            "ZA"
+          ],
+          "processing_method": [
+            "collect",
+            "store",
+            "verify"
+          ],
+          "purpose": "Identity Verification",
+          "retention_period": 157784760,
+          "storage_locations": [
+            "IE"
+          ],
+          "withdrawal_method": "https://dsar.smile.id"
+        }
+      ],
+      "record_id": "",
+      "schema_version": "ISO27560-v1"
+    },
+    "created_at": "2026-12-04T19:38:06.750353",
+    "device_signals": {
+      "device_information": null,
+      "fingerprinting_identifiers": {
+        "fingerprint": null,
+        "user_agent": "smileid-sdk-python/13.4.0 (python/3.14.2)"
+      },
+      "location_data": null,
+      "network_connectivity": {
+        "carrier_info": null,
+        "ip": "129.205.124.223",
+        "ip_information": {
+          "city": "Abule Ijesha Ward",
+          "country": "NG",
+          "ip_timezone": "+01:00",
+          "isp": "Globacom Limited",
+          "latitude": "6.52563",
+          "longitude": "3.37761",
+          "region": "Lagos State"
+        },
+        "is_proxy": null,
+        "is_vpn": null,
+        "network_connection": null
+      },
+      "sdk_application": {
+        "host_application": null,
+        "sdk": "python",
+        "sdk_version": "13.4.0",
+        "uses_wrapper": null,
+        "wrapper_name": null,
+        "wrapper_version": null
+      }
+    },
+    "id_fields": {
+      "address": {
+        "address_line_1": "123 Main Street",
+        "address_line_2": "Suite 100",
+        "country": "NG",
+        "locality": "Testville",
+        "main_admin_area": "Main Region",
+        "postal_code": null,
+        "sub_admin_area": "Central District"
+      },
+      "address_unparsed": "123 Main Street, Testville",
+      "country": "NG",
+      "country_of_birth": "XX",
+      "date_of_birth": "1994-11-12",
+      "date_of_death": null,
+      "document_link": null,
+      "email": "thandiwe.fewflags@example.com",
+      "expiration_date": "2034-05-20",
+      "first_name": "Thandiwe",
+      "full_name": "Thandiwe Nomsa Fewflags",
+      "gender": "Female",
+      "id_number": "1234567890",
+      "id_status": null,
+      "id_type": "NATIONAL_ID",
+      "is_deceased": null,
+      "issuance_date": "2024-05-20",
+      "last_name": "Fewflags",
+      "local_area_of_origin": "Central District",
+      "marital_status": null,
+      "nationality": "Sandbox",
+      "occupation": "Teacher",
+      "other_names": "Nomsa",
+      "phone_number": "+100000000000",
+      "phone_number_2": "+100000000000",
+      "photo_url": "https://smile-results-test-eu.s3.eu-west-1.amazonaws.com/sandbox/id_photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIA4OAOFXPAGUGFMS5H%2F20261204%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261204T193816Z&X-Amz-Expires=900&X-Amz-Security-Token=IQoJb3JpZ2luX2VjELz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCWV1LXdlc3QtMSJHMEUCIQC6EMaFb35zUSzfC6z951YfWfX3iGczzIe7AidfYY8ouwIgP58nCYt71RLUD43agzALKwOG0Q9S87DDOBxaYCZi6HQqkgQIhf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARADGgw4NTQ3MjgyMjc3NzYiDADmEmeD6GmJQU7EOirmA3XGx20IV29b7RvLRc7p6CVhNLEg0M9GGqR5qyXaE32jy0A%2B9KoyuK7U3iR1OLLi1S%2FyLxjzOJzmWIppNdV30i6dQWQzMGMmoJsAreqqoAVeBkSv7FTF7I75lUwdNyzF6R163cmt5NV5cQ1tpYhPU3SLShQEpl52YIJVEp64lUYZeVqXvz62EHItGR7DXhTRE06HAm81KloHEzkpPkihFnegiiqCfUN3gH8tY%2FlplQ46lsPY7mo5o79qL2Pqe542pYLGUVFyXFoxO6oszpQ0rSgKaN5xCikA%2BqD3e4eUeQo4qdnOwzEcdaMhxnuNu7VNIJqDHvrXM4lGYGz%2FlOpmjZ9TrXTy%2F9FYoXowpNONOSZEWTaHDjFmBFOc%2By08E0fdEHZbllLrK5MBGZ1j%2FLpjH039bFEb0AffRbGdspdVzgsxNzHHuDX4PFU4J3C2eKqdzVAwmTf%2B59IsmOcj%2FtRxSOSZJkMUu4uyHqst%2FUeiqjvckEOhLiiky1WBSYUHofHazMe5NoaOnZfslM%2B%2Bt5cT3KJJ%2Byz%2FyqgaVvdoaqR0Kc17otYBTeOrP60iLocrzYGSbMh88B0P8sgtcpMKXU2PR5NbyEjlI%2BBAZ52O9e5sfXnUA3Tv1YkbNpZjKRTn3SP4BT3K89msQzCjrczYBjqhAWG4ktnSmnbV7QNi61Qp9JG0fmFLlLbAh9%2BqwrWTE9BAnOAftjOAE1QatQsaAFczYyl1INA6IXAYlh6Jiw4q1WFRxeK9vFZIyQtOV4FWi44b%2FFko6Z8XzX7%2FGZEqtfvaq1UanpRUIaM%2BVwHI2f2Pnklefv9N16t%2BiMfLDyykT0viu0w3Fya6SHvFiWJxaVm3qiwd1iZ%2BVF9Krh7W5UraE1tL&X-Amz-Signature=575921a7c88eaed0bcd78ee22af6b5a4858c1529f221bac2b020edb61caed71b&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject",
+      "place_of_birth": "Smile City",
+      "place_of_issuance": "Smile City",
+      "region_of_origin": "Main Region",
+      "secondary_id_number": null,
+      "title": "Ms"
+    },
+    "image_links": {
+      "selfie_image": "https://smile-results-test-eu.s3.eu-west-1.amazonaws.com/test/000000/9735/9735-job_01m9190k0serqt7aj0ys6qyswa-h7g9yxx6nkanrybv1lwsq3585l2y2y/SID_Preview_Full.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIA4OAOFXPAGUGFMS5H%2F20261204%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261204T193816Z&X-Amz-Expires=900&X-Amz-Security-Token=IQoJb3JpZ2luX2VjELz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCWV1LXdlc3QtMSJHMEUCIQC6EMaFb35zUSzfC6z951YfWfX3iGczzIe7AidfYY8ouwIgP58nCYt71RLUD43agzALKwOG0Q9S87DDOBxaYCZi6HQqkgQIhf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARADGgw4NTQ3MjgyMjc3NzYiDADmEmeD6GmJQU7EOirmA3XGx20IV29b7RvLRc7p6CVhNLEg0M9GGqR5qyXaE32jy0A%2B9KoyuK7U3iR1OLLi1S%2FyLxjzOJzmWIppNdV30i6dQWQzMGMmoJsAreqqoAVeBkSv7FTF7I75lUwdNyzF6R163cmt5NV5cQ1tpYhPU3SLShQEpl52YIJVEp64lUYZeVqXvz62EHItGR7DXhTRE06HAm81KloHEzkpPkihFnegiiqCfUN3gH8tY%2FlplQ46lsPY7mo5o79qL2Pqe542pYLGUVFyXFoxO6oszpQ0rSgKaN5xCikA%2BqD3e4eUeQo4qdnOwzEcdaMhxnuNu7VNIJqDHvrXM4lGYGz%2FlOpmjZ9TrXTy%2F9FYoXowpNONOSZEWTaHDjFmBFOc%2By08E0fdEHZbllLrK5MBGZ1j%2FLpjH039bFEb0AffRbGdspdVzgsxNzHHuDX4PFU4J3C2eKqdzVAwmTf%2B59IsmOcj%2FtRxSOSZJkMUu4uyHqst%2FUeiqjvckEOhLiiky1WBSYUHofHazMe5NoaOnZfslM%2B%2Bt5cT3KJJ%2Byz%2FyqgaVvdoaqR0Kc17otYBTeOrP60iLocrzYGSbMh88B0P8sgtcpMKXU2PR5NbyEjlI%2BBAZ52O9e5sfXnUA3Tv1YkbNpZjKRTn3SP4BT3K89msQzCjrczYBjqhAWG4ktnSmnbV7QNi61Qp9JG0fmFLlLbAh9%2BqwrWTE9BAnOAftjOAE1QatQsaAFczYyl1INA6IXAYlh6Jiw4q1WFRxeK9vFZIyQtOV4FWi44b%2FFko6Z8XzX7%2FGZEqtfvaq1UanpRUIaM%2BVwHI2f2Pnklefv9N16t%2BiMfLDyykT0viu0w3Fya6SHvFiWJxaVm3qiwd1iZ%2BVF9Krh7W5UraE1tL&X-Amz-Signature=08e02363305602627501e58be354947f7e8c9998c7fad6dc5e2c83158a8f2fca&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject"
+    },
+    "kyc_receipt": "https://portal.usesmileid.com/api/v3/9735/job_result_summary/job_01m9190k0serqt7aj0ys6qyswa/generate_v3_pdf/sandbox?token=eyJhbGciOiJFUzI1NiIsImtpZCI6ImtleV8wMWtibWgwMG5yZmR3OWUxYWp4N3lmMThueiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJzbWlsZS1yZWNlaXB0IiwiaXNzIjoic21pbGUtbGFtYmRhLXJlY2VpcHQiLCJqb2JfaWQiOiJqb2JfMDFtOTE5MGswc2VycXQ3YWoweXM2cXlzd2EiLCJwYXJ0bmVyX2lkIjoiOTczNSIsInNjb3BlIjoicmVjZWlwdDpyZWFkIiwiZXhwIjoxNzk2NDk5NDk3LCJpYXQiOjE3OTY0MTMwOTd9.IV6v6GLDjP-_bCSDk3J5Zony62hg4fAikIezXSmZ3KBF-RvXyQAdSbDkrPxLZ_-5rFMMpbPL7qJn9PX1C5AWpA",
+    "message": "Verification successful",
+    "partner_params": {
+      "job_id": "job_01m9190k0serqt7aj0ys6qyswa",
+      "user_id": "user_01m9190k0serqt7aj71wjxt2g4",
+      "reference": "spike-attention-a324fd4b"
+    },
+    "product": "biometric_kyc",
+    "reason": "medium_risk",
+    "status": "attention",
+    "user_provided_info": {
+      "email": "thandiwe.fewflags@example.com",
+      "given_names": "Thandiwe Nomsa",
+      "last_name": "Fewflags",
+      "phone_number": null
+    }
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "headers": {
+    "Response-Signature": "DtIJn3NrajQWKNC4WvEerjg9flTl4YS2Fd0sc3TXf6I=",
+    "Response-Timestamp": "2026-12-04T19:38:15.080Z"
+  },
+  "body": {
+    "antifraud": {
+      "fraud_risk": {
+        "indicator_details": null,
+        "risk_indicators": [],
+        "risk_level": "low",
+        "risk_score": 0
+      },
+      "smile_secure": {
+        "message": "No Suspect Users Found",
+        "status": "clear",
+        "suspect_users": []
+      },
+      "summary": {
+        "fraud_detected": false,
+        "fraud_sources": []
+      }
+    },
+    "completed_at": "2026-12-04T19:38:09.242319",
+    "consent": {
+      "event": [
+        {
+          "entity_id": "",
+          "event_state": "consent given",
+          "event_time": "1970-01-01T00:00:00.000Z",
+          "event_type": "explicit",
+          "validity_duration": 157784760
+        }
+      ],
+      "language": null,
+      "pii_principal_id": "",
+      "privacy_notice": null,
+      "purposes": [
+        {
+          "collection_method": [
+            "explicit"
+          ],
+          "geographic_restrictions": "Processing limited to declared jurisdictions",
+          "jurisdiction": [
+            "EU (GDPR)",
+            "ZA (POPIA)"
+          ],
+          "lawful_basis": [
+            "consent",
+            "legitimate_interest",
+            "contract",
+            "legal_obligation"
+          ],
+          "pii_controllers": [
+            "SmileID",
+            "Talent Nation"
+          ],
+          "pii_information": [
+            {
+              "pii_optional": false,
+              "pii_type": "Given Names",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Last Name",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Email",
+              "sensitive_pii_category": false,
+              "special_pii_category": false
+            },
+            {
+              "pii_optional": false,
+              "pii_type": "Selfie",
+              "sensitive_pii_category": true,
+              "special_pii_category": true
+            }
+          ],
+          "privacy_rights": {
+            "Right Not to be Subject to Automated Decision-Making": "https://dsar.smile.id",
+            "Right to Access": "https://dsar.smile.id",
+            "Right to Data Portability": "https://dsar.smile.id",
+            "Right to Erasure": "https://dsar.smile.id",
+            "Right to Object": "https://dsar.smile.id",
+            "Right to Rectification": "https://dsar.smile.id",
+            "Right to Restrict Processing": "https://dsar.smile.id",
+            "Right to Withdraw Consent": "https://dsar.smile.id"
+          },
+          "processing_locations": [
+            "IE",
+            "ZA"
+          ],
+          "processing_method": [
+            "collect",
+            "store",
+            "verify"
+          ],
+          "purpose": "Identity Verification",
+          "retention_period": 157784760,
+          "storage_locations": [
+            "IE"
+          ],
+          "withdrawal_method": "https://dsar.smile.id"
+        }
+      ],
+      "record_id": "",
+      "schema_version": "ISO27560-v1"
+    },
+    "created_at": "2026-12-04T19:38:08.320535",
+    "device_signals": {
+      "device_information": null,
+      "fingerprinting_identifiers": {
+        "fingerprint": null,
+        "user_agent": "smileid-sdk-python/13.4.0 (python/3.14.2)"
+      },
+      "location_data": null,
+      "network_connectivity": {
+        "carrier_info": null,
+        "ip": "129.205.124.223",
+        "ip_information": {
+          "city": "Abule Ijesha Ward",
+          "country": "NG",
+          "ip_timezone": "+01:00",
+          "isp": "Globacom Limited",
+          "latitude": "6.52563",
+          "longitude": "3.37761",
+          "region": "Lagos State"
+        },
+        "is_proxy": null,
+        "is_vpn": null,
+        "network_connection": null
+      },
+      "sdk_application": {
+        "host_application": null,
+        "sdk": "python",
+        "sdk_version": "13.4.0",
+        "uses_wrapper": null,
+        "wrapper_name": null,
+        "wrapper_version": null
+      }
+    },
+    "id_fields": null,
+    "image_links": {
+      "selfie_image": "https://smile-results-test-eu.s3.eu-west-1.amazonaws.com/test/000000/9735/9735-job_01m9190mfpe98a63j79q2adcb0-o46ff6ry03sa3mlpqgr46ncb5ufgfz/SID_Preview_Full.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIA4OAOFXPAE5BIIJEK%2F20261204%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261204T193813Z&X-Amz-Expires=900&X-Amz-Security-Token=IQoJb3JpZ2luX2VjELz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCWV1LXdlc3QtMSJGMEQCIEdX2DZB6uh%2BkFPhWIhef3KG0CSglX1vh5vgC%2FuUwJhNAiBqeECD%2FWwp9ivTS5P3YbiOiZxRrn%2FikE9o69utQ1wYZCqSBAiE%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAMaDDg1NDcyODIyNzc3NiIMcnEadBwChyEPFoENKuYDU5TIaOzUVbiXu%2Fj7LMHmSRf5WjRo2uN%2F7%2BxtEnA%2B1UeXdEJ1tJUJSzHV7UlHW8hUGfkVEzXYXjPdjixbtnAaEbnjfLc8z9wip8oykG84k0DNUl3F8C%2FwHtQugOuYb6XIoQCT%2FVcVCOXfyAzZRaNgVYfOZ2ZvBybf5Je1Ljg6uFvCC0XJ9UKSORfBSu3xEZe9gdNNu%2FHd9aBY4Rz%2FnlKSuygfVCJ5uCW7YXENzGx%2BywWSB7Itxn9xSqjW%2FrzJMW32ncr1dciOJrfGZo3lOLs10aP6ItTZlJ6dUwZes%2BPn6mPvQZEihH9vZBROvWA9DMQLdKHQyO36x6DBqjbwZ50Omf3%2B52s39QpfxGiT1FpPa1oiUJSz5IMH6DBeSBQsd%2BNhVoO3QDb2tbRP4i7YIoVb7GgtgcXjM1ulOngWzzURNHcOFMHh1aUUKvhVqZPgWcc3lOjWYcSlbFmgYUXIqT2duc2CnWCe7NnGWREhDT2GXFte%2FuUueMgQnqdPY5fl%2F3hbkWKgM8tiLGQOv0qxKgGT1VF0E6KStfcIA4mIHDyc%2BE6ZrUCBdFPulNgMzuwD6NHFeBIfxRUBLbDl%2FZAMJoJM6%2FyX7ftvYA%2Fl5CyV8G9M4cshY3BziWviNNnUhZX35QnGSYAuQ2t9MKGtzNgGOqIBt5jjp13oUybQZYk8N2ei6m3YQyU0JhoZCDUPJrYvsLJaISeSR3641w%2FtJMK7SZ7h%2BZF%2BIn0IKDrHHuKe2Si1NVK5ZIc3aBnjVaCf%2BeOiM50YSrvgVhK0%2BOXMD0jAaJUitkAXMOq0qGBRekorM0uvcgYspVbk6cMrpnONLTo4ziPhfFs2sgoAuijaxoDXZQ4zMjxAvSsE61Xg9tKn3ryDQy%2F5&X-Amz-Signature=178a135902dd7f2f179be921f48c901ddbb87f3af72ee4eded14efdd24ceedb9&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject"
+    },
+    "kyc_receipt": "https://portal.usesmileid.com/api/v3/9735/job_result_summary/job_01m9190mfpe98a63j79q2adcb0/generate_v3_pdf/sandbox?token=eyJhbGciOiJFUzI1NiIsImtpZCI6ImtleV8wMWtibWgwMG5yZmR3OWUxYWp4N3lmMThueiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJzbWlsZS1yZWNlaXB0IiwiaXNzIjoic21pbGUtbGFtYmRhLXJlY2VpcHQiLCJqb2JfaWQiOiJqb2JfMDFtOTE5MG1mcGU5OGE2M2o3OXEyYWRjYjAiLCJwYXJ0bmVyX2lkIjoiOTczNSIsInNjb3BlIjoicmVjZWlwdDpyZWFkIiwiZXhwIjoxNzk2NDk5NDk1LCJpYXQiOjE3OTY0MTMwOTV9.E0u0LqX51c90B7GVBu4hALC0YKfTMEv8SYr3E3fKFtt3he-tu5KCRa9EIWKEQLdSP9oRD4KuwMaVK30PAo5TQQ",
+    "message": "Verification failed: Unable to validate ID - Not Found",
+    "partner_params": {
+      "job_id": "job_01m9190mfpe98a63j79q2adcb0",
+      "user_id": "user_01m9190mfpe98a63j9xceg1aed",
+      "reference": "spike-block-06fe2638"
+    },
+    "product": "biometric_kyc",
+    "reason": "identifier_not_found",
+    "status": "block",
+    "user_provided_info": {
+      "email": "fatima.ghostwell@example.com",
+      "given_names": "Fatima Bello",
+      "last_name": "Ghostwell",
+      "phone_number": null
+    }
+  }
+}
