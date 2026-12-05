@@ -1,6 +1,10 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -10,6 +14,14 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     sentry_dsn: str = ""
+
+    jwt_secret: str = ""
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+    email_code_ttl_minutes: int = 15
+    email_code_max_attempts: int = 5
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
 
     flw_secret_key: str = ""
     flw_public_key: str = ""
@@ -22,6 +34,14 @@ class Settings(BaseSettings):
     brevo_api_key: str = ""
     email_from: str = ""
     email_from_name: str = "PaySplit"
+
+    @model_validator(mode="after")
+    def _require_secrets_in_production(self) -> "Settings":
+        if not self.jwt_secret:
+            if self.environment == "production":
+                raise ValueError("JWT_SECRET must be set in production")
+            self.jwt_secret = DEV_JWT_SECRET
+        return self
 
     @property
     def sqlalchemy_url(self) -> str:

@@ -4,13 +4,15 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.14.2
       - key: ENVIRONMENT
         value: production
+      - key: JWT_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: SENTRY_DSN
