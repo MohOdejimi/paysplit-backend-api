@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 liveness.json
 kyc-samples/
+
+.hypothesis/
