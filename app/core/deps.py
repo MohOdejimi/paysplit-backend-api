@@ -14,7 +14,7 @@ from app.core.security import decode_access_token
 from app.db.base import utcnow
 from app.db.models import AuthSession, User, UserStatus
 from app.db.session import SessionLocal
-from app.providers.brevo import build_email_provider
+from app.providers.email import build_email_provider
 from app.providers.ports import EmailProvider
 
 

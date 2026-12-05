@@ -31,7 +31,12 @@ class Settings(BaseSettings):
     smile_id_api_key: str = ""
     smile_id_callback_url: str = ""
 
-    brevo_api_key: str = ""
+    mailjet_api_key: str = ""
+    mailjet_secret_key: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
     email_from: str = ""
     email_from_name: str = "PaySplit"
 

@@ -11,11 +11,11 @@ PaySplit is built to the brief's constraints: free tiers only, real provider san
 | Database | PostgreSQL on Supabase (free tier) | ACID transactions, unique constraints for idempotency, `SELECT … FOR UPDATE`; existing account | Neon, Railway Postgres |
 | Payments (salary account, pay-ins, payouts) | Flutterwave (test mode) | Only tested provider whose sandbox allowed both virtual accounts and payouts on this account | Paystack (blocked, see below), Korapay (signup under review) |
 | Identity / KYC | Smile ID (sandbox) | Nigerian BVN/NIN lookup + selfie match + liveness in one Biometric KYC job, signed webhooks, deterministic test identities | Dojah (signup failed), Prembly |
-| Transactional email | Brevo (free tier) | Sends to any recipient from a verified single sender without owning a domain | Resend (without a verified domain it only sends to the account owner) |
+| Transactional email | Mailjet Send API v3.1 (free tier), with a generic SMTP adapter as fallback | Sends to any recipient from a validated single sender without owning a domain | Brevo (account suspended, see below), Resend (without a verified domain it only sends to the account owner), Mailgun and Amazon SES (sandbox only reaches pre-approved recipients) |
 | Hosting | Render (free web service) | Git-push deploys, HTTPS, env-var secrets, published outbound IPs (needed for Flutterwave IP whitelisting) | Railway, Fly.io |
 | Scheduler | External cron (cron-job.org / GitHub Actions) calling protected `/jobs/*` endpoints | Render free tier sleeps and has no free cron; jobs are idempotent HTTP calls | Render Cron (paid), APScheduler in-process (lost when instance sleeps) |
 | Error monitoring | Sentry (free tier) | Exception tracking with request context; PII scrubbing | Logs only |
-| Auth | Own implementation: Argon2 password hashing, short-lived JWT access tokens, rotating hashed refresh tokens, email verification via Brevo | Full control over sessions, revocation, rate limiting and audit logs, and over the separation between authentication and KYC | Supabase Auth, Auth0 |
+| Auth | Own implementation: Argon2 password hashing, short-lived JWT access tokens, rotating hashed refresh tokens, email verification via Mailjet | Full control over sessions, revocation, rate limiting and audit logs, and over the separation between authentication and KYC | Supabase Auth, Auth0 |
 | Testing | pytest | Unit tests for the pure split engine and ledger invariants; integration tests for auth, authorisation/IDOR, webhooks and idempotency | — |
 
 ## Payments: why Flutterwave
@@ -60,9 +60,13 @@ The PRD requires Nigerian BVN or NIN verification plus liveness before any finan
 - Smile ID's webhook signature authenticates the sender but does not cover the payload, so the job result is re-fetched from Smile ID before KYC state changes.
 - Verified in sandbox: all four outcomes (clear, attention, block, error) were submitted with the NIN (`NATIONAL_ID`) type and delivered as signed webhooks.
 
-## Email: why Brevo
+## Email: from Brevo to Mailjet
 
-Email verification and password reset must reach arbitrary test users during the demo. Resend's free tier, without a verified domain, only delivers to the account owner's address. Brevo's free tier delivers to any recipient from a single verified sender, which is enough for a sandbox assessment. The trade-off: a free-mail sender address can land in spam, and a verified custom domain would fix that in production.
+Email verification and password reset must reach arbitrary test users during the demo. Resend's free tier, without a verified domain, only delivers to the account owner's address, so Brevo was chosen first: its free tier delivers to any recipient from a single verified sender.
+
+On 2026-12-05, shortly after the first live sends, Brevo suspended the account: "After reviewing recent activity on your account, we found that it doesn't meet our Terms of Use and Anti-Spam Policy. As a result, your account can no longer send emails through Brevo." Brevo gave no specific reason; the most likely cause is a new free account sending from a free-mail address without SPF/DKIM for a domain we own.
+
+Email now goes through Mailjet's Send API v3.1 (`POST https://api.mailjet.com/v3.1/send`, HTTP basic auth with the API key and secret). Like Brevo, Mailjet sends from a validated single sender (the signup address is validated automatically), so no domain is needed. Mailgun and Amazon SES were ruled out because their sandboxes only deliver to pre-approved recipients. Because the same spam review can happen again, a provider-neutral `SmtpEmailProvider` stays as a fallback: if Mailjet keys are absent, setting `SMTP_*` variables (for example Gmail with an app password) switches email with no code change. With neither configured, development prints emails to the console and production logs a warning and sends nothing.
 
 ## Database and money handling
 
@@ -75,4 +79,4 @@ Email verification and password reset must reach arbitrary test users during the
 
 - Pay-ins to the test virtual account are simulated through the admin pay-in endpoint (see Payments).
 - The free hosting tier sleeps when idle, so the first request after idle is slow. External cron calls keep scheduled work running.
-- Brevo's free-tier sending limits apply, and emails sent from a free-mail sender may land in spam.
+- Mailjet's free tier has daily and monthly sending limits, and emails from a free-mail sender may land in spam; production would use a verified domain with SPF/DKIM.
