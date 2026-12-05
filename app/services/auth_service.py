@@ -141,10 +141,15 @@ def register(db: Session, first_name: str, last_name: str, email: str, password:
     email = normalize_email(email)
     existing = get_user_by_email(db, email)
     if existing is not None:
-        # Same response as a new signup (no enumeration); tell the real owner instead.
+        # Same response as a new signup (no enumeration); the email goes to the real owner.
         audit(db, "auth.register.duplicate", client, existing.id)
-        db.commit()
-        outbox.append(notify.duplicate_registration(existing))
+        if not existing.email_verified and existing.status == UserStatus.ACTIVE:
+            code = _issue_code(db, existing, EmailTokenPurpose.VERIFY_EMAIL)
+            db.commit()
+            outbox.append(notify.verification_code(existing, code))
+        else:
+            db.commit()
+            outbox.append(notify.duplicate_registration(existing))
         return
 
     user = User(first_name=first_name, last_name=last_name, email=email, password_hash=hash_password(password))

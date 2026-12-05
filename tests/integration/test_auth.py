@@ -108,7 +108,24 @@ def test_duplicate_registration_is_not_revealed(client, outbox, db):
     assert first.json() == second.json()
     assert db.scalar(select(User).where(User.email == "ada@paysplit.dev")) is not None
     assert len(db.scalars(select(User)).all()) == 1
+    assert outbox.to("ada@paysplit.dev")[-1].subject == "Verify your PaySplit email"
+
+
+def test_duplicate_registration_of_verified_account_notifies_owner(client, outbox):
+    register(client)
+    code = outbox.last_code("ada@paysplit.dev")
+    assert client.post("/auth/verify-email", json={"email": "ada@paysplit.dev", "code": code}).status_code < 300
+    register(client, pw="Diff3rent!Passw0rd")
     assert outbox.to("ada@paysplit.dev")[-1].subject == "Someone tried to register with your email"
+
+
+def test_duplicate_registration_of_unverified_account_sends_fresh_code(client, outbox):
+    register(client)
+    first = outbox.last_code("ada@paysplit.dev")
+    register(client, pw="Diff3rent!Passw0rd")
+    second = outbox.last_code("ada@paysplit.dev")
+    r = client.post("/auth/verify-email", json={"email": "ada@paysplit.dev", "code": second})
+    assert r.status_code < 300, (first, second, r.text)
 
 
 # ---- email verification ----------------------------------------------------

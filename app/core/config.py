@@ -33,6 +33,9 @@ class Settings(BaseSettings):
 
     mailjet_api_key: str = ""
     mailjet_secret_key: str = ""
+    gmail_client_id: str = ""
+    gmail_client_secret: str = ""
+    gmail_refresh_token: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_username: str = ""
