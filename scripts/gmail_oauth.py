@@ -1,8 +1,3 @@
-"""One-time helper: get a Gmail API refresh token (scope gmail.send) for GMAIL_REFRESH_TOKEN.
-
-Usage:  python scripts/gmail_oauth.py <client_id> <client_secret>
-Opens a browser for Google sign-in, catches the redirect on 127.0.0.1, then prints the token.
-"""
 
 import base64
 import hashlib

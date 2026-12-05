@@ -32,6 +32,7 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(20), default=UserStatus.ACTIVE)
     country: Mapped[str | None] = mapped_column(String(2))
     phone: Mapped[str | None] = mapped_column(String(20))
+    expected_salary_day: Mapped[int | None] = mapped_column(Integer)
     failed_login_count: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -40,6 +41,10 @@ class User(Base):
     @property
     def email_verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def profile_complete(self) -> bool:
+        return bool(self.country and self.phone)
 
     @property
     def is_admin(self) -> bool:

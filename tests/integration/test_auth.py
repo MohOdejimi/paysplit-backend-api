@@ -167,14 +167,14 @@ def test_unverified_user_can_log_in_but_not_set_up_profile(client):
     tokens = login(client).json()
     headers = bearer(tokens["access_token"])
     assert client.get("/me", headers=headers).json()["onboarding"]["next_step"] == "verify_email"
-    r = client.patch("/me/profile", json={"country": "NG", "phone": "+2348012345678"}, headers=headers)
+    r = client.put("/me/profile", json={"country": "NG", "phone": "+2348012345678"}, headers=headers)
     assert r.status_code == 403 and error_code(r) == "EMAIL_NOT_VERIFIED"
 
 
 def test_verified_user_can_set_up_profile(client, outbox):
     tokens = verified_tokens(client, outbox)
-    r = client.patch("/me/profile", json={"country": "NG", "phone": "+2348012345678"},
-                     headers=bearer(tokens["access_token"]))
+    r = client.put("/me/profile", json={"country": "NG", "phone": "+2348012345678"},
+                   headers=bearer(tokens["access_token"]))
     assert r.status_code == 200
     assert r.json()["onboarding"] == {"email_verified": True, "profile_complete": True,
                                       "kyc_status": "not_started", "next_step": "verify_identity"}

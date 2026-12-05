@@ -1,9 +1,3 @@
-"""Fixed-window rate limiter keyed by arbitrary strings (IP, email, user id).
-
-In-memory, so limits are per process. Fine for a single Render instance; move the
-counters to Redis/Postgres before scaling horizontally.
-"""
-
 import threading
 import time
 

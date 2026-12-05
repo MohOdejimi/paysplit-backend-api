@@ -29,11 +29,6 @@ def _mime(sender: str, message: EmailMessage) -> MimeMessage:
 
 
 class GmailApiEmailProvider:
-    """Gmail API over HTTPS (port 443), for hosts that block SMTP ports such as Render's free plan.
-
-    Uses a long-lived OAuth refresh token (scope gmail.send) from scripts/gmail_oauth.py.
-    """
-
     def __init__(self, client_id: str, client_secret: str, refresh_token: str,
                  sender_email: str, sender_name: str, timeout: float = 10) -> None:
         self._client_id = client_id

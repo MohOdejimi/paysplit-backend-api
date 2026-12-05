@@ -1,10 +1,15 @@
+import base64
 import hashlib
 import hmac
 import secrets
 import uuid
 from datetime import timedelta
+from functools import lru_cache
 
 import jwt
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pwdlib import PasswordHash
 
 from app.core.config import settings
@@ -77,3 +82,31 @@ def new_email_code() -> str:
 def hash_email_code(purpose: str, user_id: uuid.UUID, code: str) -> str:
     message = f"{purpose}:{user_id}:{code}".encode()
     return hmac.new(settings.jwt_secret.encode(), message, hashlib.sha256).hexdigest()
+
+
+# ---- PII (ID numbers) --------------------------------------------------------
+
+def _derive_key(info: bytes) -> bytes:
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(settings.pii_secret.encode())
+
+
+@lru_cache
+def _pii_fernet() -> Fernet:
+    return Fernet(base64.urlsafe_b64encode(_derive_key(b"paysplit:pii:encrypt")))
+
+
+@lru_cache
+def _pii_hash_key() -> bytes:
+    return _derive_key(b"paysplit:pii:hash")
+
+
+def encrypt_pii(value: str) -> str:
+    return _pii_fernet().encrypt(value.encode()).decode()
+
+
+def decrypt_pii(token: str) -> str:
+    return _pii_fernet().decrypt(token.encode()).decode()
+
+
+def hash_identifier(kind: str, value: str) -> str:
+    return hmac.new(_pii_hash_key(), f"{kind}:{value}".encode(), hashlib.sha256).hexdigest()

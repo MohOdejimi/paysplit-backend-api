@@ -28,11 +28,20 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 import app.db.models  # noqa: E402,F401
-from app.core.deps import get_db, get_email_provider  # noqa: E402
+from app.core.deps import get_db, get_email_provider, get_verification_router  # noqa: E402
 from app.core.rate_limit import limiter  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
-from app.providers.ports import EmailMessage  # noqa: E402
+from app.domain.kyc import KycStatus  # noqa: E402
+from app.providers.ports import (  # noqa: E402
+    EmailMessage,
+    KycJob,
+    KycResult,
+    KycSubmission,
+    VerificationError,
+)
+from app.providers.smileid import map_status  # noqa: E402
+from app.providers.verification import VerificationRouter  # noqa: E402
 
 
 class FakeEmailProvider:
@@ -50,6 +59,40 @@ class FakeEmailProvider:
             if match := re.search(r"\b(\d{6})\b", message.text):
                 return match.group(1)
         raise AssertionError(f"no code emailed to {email}")
+
+
+class FakeVerificationProvider:
+    name = "smileid"
+
+    def __init__(self) -> None:
+        self.submissions: list[KycSubmission] = []
+        self.verdicts: dict[str, str] = {}
+        self.submit_error: VerificationError | None = None
+        self.status_error: VerificationError | None = None
+        self.status_calls = 0
+
+    def supports(self, country: str, id_type: str) -> bool:
+        return (country, id_type) == ("NG", "NIN")
+
+    def submit_biometric_kyc(self, submission: KycSubmission) -> KycJob:
+        if self.submit_error:
+            raise self.submit_error
+        self.submissions.append(submission)
+        return KycJob(job_id=f"job-{len(self.submissions)}", provider_user_id="smile-user")
+
+    def get_result(self, job_id: str) -> KycResult:
+        self.status_calls += 1
+        if self.status_error:
+            raise self.status_error
+        verdict = self.verdicts.get(job_id)
+        if verdict is None:
+            return KycResult(job_id, complete=False, status=KycStatus.PENDING_REVIEW, provider_result=None)
+        return KycResult(job_id, complete=True, status=map_status(verdict), provider_result=verdict)
+
+
+@pytest.fixture
+def kyc_provider() -> FakeVerificationProvider:
+    return FakeVerificationProvider()
 
 
 @pytest.fixture
@@ -75,7 +118,7 @@ def outbox() -> FakeEmailProvider:
 
 
 @pytest.fixture
-def client(session_factory, outbox):
+def client(session_factory, outbox, kyc_provider):
     def _get_db():
         session = session_factory()
         try:
@@ -85,6 +128,7 @@ def client(session_factory, outbox):
 
     app.dependency_overrides[get_db] = _get_db
     app.dependency_overrides[get_email_provider] = lambda: outbox
+    app.dependency_overrides[get_verification_router] = lambda: VerificationRouter({"NG": kyc_provider})
     limiter.reset()
     with TestClient(app) as test_client:
         yield test_client

@@ -1,8 +1,3 @@
-"""Create (or promote) an admin account. There is deliberately no API for this.
-
-Usage: python scripts/create_admin.py admin@example.com "First" "Last"
-"""
-
 import getpass
 import sys
 from pathlib import Path

@@ -55,3 +55,24 @@ def password_changed(user: User) -> EmailMessage:
         "Your password was just changed and all other sessions were signed out. "
         "If you didn't do this, reset your password immediately and contact support.",
     )
+
+
+_KYC_RESULT_TEXT = {
+    "approved": ("Your identity is verified",
+                 "Your identity has been verified. You can now set up your salary account and splits."),
+    "pending_review": ("Your identity check is under review",
+                       "Your identity check needs a manual review. We'll email you when it's done; "
+                       "this usually takes less than one business day."),
+    "action_required": ("Action needed on your identity check",
+                        "We couldn't complete your identity check. Sign in to PaySplit and submit it again."),
+    "rejected": ("We couldn't verify your identity",
+                 "We couldn't verify your identity with the details provided."),
+}
+
+
+def kyc_result(user: User, status: str, attempts_left: int) -> EmailMessage:
+    subject, body = _KYC_RESULT_TEXT.get(status, _KYC_RESULT_TEXT["action_required"])
+    if status == "rejected":
+        body += (f" You have {attempts_left} attempt(s) left." if attempts_left > 0
+                 else " Contact support to continue.")
+    return _msg(user, subject, body)

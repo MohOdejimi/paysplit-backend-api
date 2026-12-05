@@ -1,10 +1,14 @@
 import json
 import logging
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Request, Response
 
+from app.api.routers.auth import _send
 from app.core.config import settings
+from app.core.deps import DbSession, Email, Verifier
 from app.providers import flutterwave, smileid
+from app.services import kyc_service
+from app.services.auth_service import Outbox
 
 logger = logging.getLogger("paysplit.webhooks")
 
@@ -40,27 +44,34 @@ async def flutterwave_webhook(request: Request) -> Response:
 
 
 @router.post("/smileid")
-async def smileid_webhook(request: Request) -> Response:
+async def smileid_webhook(
+    request: Request, db: DbSession, verifier: Verifier, email: Email, background: BackgroundTasks
+) -> Response:
+    timestamp = request.headers.get("Response-Timestamp")
     if not smileid.verify_signature(
         request.headers.get("Response-Signature"),
-        request.headers.get("Response-Timestamp"),
+        timestamp,
         settings.smile_id_partner_id,
         [settings.smile_id_api_key],
     ):
         logger.warning("Smile ID webhook rejected: bad or missing signature")
         return Response(status_code=401)
+    if not smileid.timestamp_is_fresh(timestamp, settings.smile_id_webhook_tolerance_seconds):
+        logger.warning("Smile ID webhook rejected: stale timestamp")
+        return Response(status_code=401)
 
     try:
         payload = json.loads(await request.body())
+        if not isinstance(payload, dict):
+            raise ValueError
     except ValueError:
         return Response(status_code=400)
 
-    # TODO(phase 3): re-fetch the job from Smile ID before updating KYC state.
-    job_id = (payload.get("partner_params") or {}).get("job_id")
-    logger.warning(
-        "Smile ID webhook OK job=%s status=%s -> %s",
-        job_id,
-        payload.get("status"),
-        smileid.map_status(payload.get("status")),
-    )
+    provider = verifier.by_name("smileid")
+    if provider is None:
+        return Response(status_code=404)
+    outbox: Outbox = []
+    outcome = kyc_service.handle_webhook(db, provider, payload, outbox)
+    _send(background, email, outbox)
+    logger.info("Smile ID webhook %s", outcome)
     return Response(status_code=200)

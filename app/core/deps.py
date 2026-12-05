@@ -12,10 +12,11 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.core.security import decode_access_token
 from app.db.base import utcnow
-from app.db.models import AuthSession, User, UserStatus
+from app.db.models import AuthSession, KycStatus, KycVerification, User, UserStatus
 from app.db.session import SessionLocal
 from app.providers.email import build_email_provider
 from app.providers.ports import EmailProvider
+from app.providers.verification import VerificationRouter, build_verification_router
 
 
 def get_db() -> Iterator[Session]:
@@ -36,8 +37,19 @@ def get_email_provider() -> EmailProvider:
     return _email_provider
 
 
+_verification_router: VerificationRouter | None = None
+
+
+def get_verification_router() -> VerificationRouter:
+    global _verification_router
+    if _verification_router is None:
+        _verification_router = build_verification_router()
+    return _verification_router
+
+
 DbSession = Annotated[Session, Depends(get_db)]
 Email = Annotated[EmailProvider, Depends(get_email_provider)]
+Verifier = Annotated[VerificationRouter, Depends(get_verification_router)]
 
 
 @dataclass(frozen=True)
@@ -123,8 +135,21 @@ def require_verified_email(user: Annotated[User, Depends(get_current_user)]) -> 
     return user
 
 
+def require_kyc_approved(user: Annotated[User, Depends(require_verified_email)], db: DbSession) -> User:
+    status = db.scalar(
+        select(KycVerification.status)
+        .where(KycVerification.user_id == user.id)
+        .order_by(KycVerification.created_at.desc())
+        .limit(1)
+    ) or KycStatus.NOT_STARTED
+    if status != KycStatus.APPROVED:
+        raise AppError(403, "KYC_REQUIRED", "Verify your identity to continue.", details={"kyc_status": status})
+    return user
+
+
 UserCtx = Annotated[AuthContext, Depends(get_user_context)]
 AnyCtx = Annotated[AuthContext, Depends(get_any_context)]
 AdminCtx = Annotated[AuthContext, Depends(get_admin_context)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 VerifiedUser = Annotated[User, Depends(require_verified_email)]
+KycApprovedUser = Annotated[User, Depends(require_kyc_approved)]

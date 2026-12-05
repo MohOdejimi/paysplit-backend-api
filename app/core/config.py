@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     smile_id_partner_id: str = ""
     smile_id_api_key: str = ""
     smile_id_callback_url: str = ""
+    smile_id_environment: str = "sandbox"
+    smile_id_webhook_tolerance_seconds: int = 600
+
+    # Key material for encrypting/hashing ID numbers; falls back to JWT_SECRET when unset.
+    pii_secret: str = ""
+    privacy_policy_url: str = "https://github.com/MohOdejimi/paysplit-backend-api/blob/main/docs/privacy-policy.md"
+    kyc_max_attempts: int = 3
+    kyc_poll_interval_seconds: int = 30
+    kyc_tier1_per_transfer_limit_kobo: int = 50_000_000
+    kyc_tier1_daily_limit_kobo: int = 200_000_000
 
     mailjet_api_key: str = ""
     mailjet_secret_key: str = ""
@@ -49,6 +59,8 @@ class Settings(BaseSettings):
             if self.environment == "production":
                 raise ValueError("JWT_SECRET must be set in production")
             self.jwt_secret = DEV_JWT_SECRET
+        if not self.pii_secret:
+            self.pii_secret = self.jwt_secret
         return self
 
     @property
