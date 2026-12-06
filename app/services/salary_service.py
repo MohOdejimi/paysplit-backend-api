@@ -25,6 +25,7 @@ from app.providers.flutterwave import FlutterwaveEvent
 from app.providers.payments import PaymentRouter
 from app.providers.ports import PaymentError, PaymentProvider, VerifiedCharge, VirtualAccountRequest
 from app.services import kyc_service, ledger_service
+from app.services import notification_service as notify
 from app.services.auth_service import audit
 
 logger = logging.getLogger("paysplit.salary")
@@ -193,6 +194,10 @@ def record_payin(db: Session, provider: str, charge: VerifiedCharge, source: Pay
     _finish(db, event)
     audit(db, "payin.recorded", None, account.user_id, provider=provider, transaction_id=charge.transaction_id,
           amount=charge.amount, currency=charge.currency, source=source)
+    user = db.get(User, account.user_id)
+    notify.record(db, user, "salary_received", f"salary_received:{payment.id}",
+                  notify.salary_received(user, Money(payment.amount, payment.currency), payment.payer_name),
+                  incoming_payment_id=payment.id, amount=payment.amount, currency=payment.currency)
     db.commit()
     return PayinOutcome("recorded", payment, _auto_split(db, payment))
 

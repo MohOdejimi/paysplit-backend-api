@@ -175,7 +175,9 @@ def apply_result(
     verification.decided_at = utcnow()
     audit(db, "kyc.result", None, verification.user_id, provider=verification.provider,
           job_id=verification.provider_job_id, result=result.provider_result, status=result.status, source=source)
-    outbox.append(notify.kyc_result(user, result.status, settings.kyc_max_attempts - attempts_used(db, user)))
+    message = notify.kyc_result(user, result.status, settings.kyc_max_attempts - attempts_used(db, user))
+    notify.record(db, user, "kyc_result", f"kyc_result:{verification.id}", message, direct=True, status=result.status)
+    outbox.append(message)
     return True
 
 

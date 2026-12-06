@@ -30,6 +30,7 @@ from app.domain import split_engine
 from app.domain.money import Money
 from app.providers import flutterwave
 from app.services import ledger_service, rule_service
+from app.services import notification_service as notify
 from app.services.auth_service import audit
 
 logger = logging.getLogger("paysplit.splits")
@@ -145,6 +146,23 @@ def _apply(db: Session, user: User, execution: SplitExecution, rules: list[Split
     refresh_status(execution)
 
 
+def _notify(db: Session, user: User, execution: SplitExecution) -> None:
+    if not execution.items:
+        return
+    money = lambda amount: Money(amount, execution.currency)  # noqa: E731
+    lines = [f"{i.rule_name}: {money(i.allocated).format()} to {i.destination_name or i.destination_type}"
+             + ("" if i.status != ItemStatus.SKIPPED else f" (skipped: {i.reason})") for i in execution.items]
+    notify.record(db, user, "split_executed", f"split_executed:{execution.id}",
+                  notify.split_executed(user, execution.status, money(execution.total_allocated),
+                                        money(execution.remaining), lines),
+                  split_execution_id=execution.id, status=execution.status)
+    skipped = [i.rule_name for i in execution.items if i.reason == split_engine.SkipReason.INSUFFICIENT_FUNDS]
+    if skipped:
+        notify.record(db, user, "insufficient_funds", f"insufficient_funds:{execution.id}",
+                      notify.insufficient_funds(user, skipped, money(execution.remaining)),
+                      split_execution_id=execution.id, rules=skipped)
+
+
 def _create(db: Session, user: User, execution: SplitExecution) -> bool:
     try:
         with db.begin_nested():
@@ -175,6 +193,7 @@ def run_for_payment(db: Session, payment: IncomingPayment) -> SplitExecution | N
         return None
     plan = split_engine.plan_split(payment.amount, available, [rule_service.spec(r) for r in rules])
     _apply(db, user, execution, rules, plan)
+    _notify(db, user, execution)
     audit(db, "split.executed", None, user.id, execution_id=str(execution.id), trigger=SplitTrigger.AUTO,
           status=execution.status, total_allocated=execution.total_allocated)
     db.commit()
@@ -213,6 +232,7 @@ def run_now(db: Session, user: User, idempotency_key: str) -> tuple[SplitExecuti
         return existing(), False
     plan = split_engine.plan_split(available, available, [rule_service.spec(r) for r in rules])
     _apply(db, user, execution, rules, plan)
+    _notify(db, user, execution)
     audit(db, "split.executed", None, user.id, execution_id=str(execution.id), trigger=SplitTrigger.MANUAL,
           status=execution.status, total_allocated=execution.total_allocated)
     db.commit()

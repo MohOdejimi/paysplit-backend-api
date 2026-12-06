@@ -33,7 +33,7 @@ jobs:
       - name: Run jobs
         if: env.JOB_SECRET != ''
         run: |
-          jobs="${ONLY:-process_pending_splits dispatch_transfers reconcile upcoming_split_reminders monthly_summary}"
+          jobs="${ONLY:-process_pending_splits dispatch_transfers reconcile upcoming_split_reminders monthly_summary send_notifications}"
           failed=0
           for job in $jobs; do
             code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -X POST \

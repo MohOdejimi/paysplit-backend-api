@@ -2,6 +2,7 @@ from app.db.models.audit_log import AuditLog
 from app.db.models.beneficiary import Beneficiary, BeneficiaryCategory
 from app.db.models.email_token import EmailToken, EmailTokenPurpose
 from app.db.models.job_run import JobRun, JobStatus
+from app.db.models.notification import EmailStatus, Notification
 from app.db.models.kyc import KycIdType, KycStatus, KycVerification
 from app.db.models.ledger import AccountType, EntryType, JournalEntry, LedgerAccount, Posting
 from app.db.models.payin import IncomingPayment, PayinSource
@@ -41,6 +42,8 @@ __all__ = [
     "JournalEntry",
     "IncomingPayment",
     "JobRun",
+    "Notification",
+    "EmailStatus",
     "JobStatus",
     "KycIdType",
     "KycStatus",

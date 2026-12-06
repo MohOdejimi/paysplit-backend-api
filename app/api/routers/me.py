@@ -2,14 +2,16 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.api.schemas.me import MeResponse, OnboardingChecklist, ProfileUpdateRequest, build_checklist
 from app.api.schemas.salary import SalaryDateRequest, SalaryDateResponse
-from app.core.deps import CurrentUser, DbSession, VerifiedUser
+from app.core.deps import Client, CurrentUser, DbSession, VerifiedUser
 from app.core.errors import AppError
 from app.db.models import User
 from app.domain.salary import next_salary_date
-from app.services import kyc_service, rule_service, salary_service, wallet_service
+from app.core.rate_limit import HOUR, limiter
+from app.services import auth_service, export_service, kyc_service, rule_service, salary_service, wallet_service
 
 router = APIRouter(tags=["me"])
 
@@ -62,3 +64,13 @@ def set_salary_date(body: SalaryDateRequest, user: VerifiedUser, db: DbSession) 
 @router.get("/me/salary-date/next", response_model=SalaryDateResponse)
 def get_next_salary_date(user: CurrentUser) -> SalaryDateResponse:
     return _salary_date(user)
+
+
+@router.get("/me/export")
+def export_my_data(user: CurrentUser, db: DbSession, client: Client) -> JSONResponse:
+    """Download everything PaySplit stores about you as JSON (secrets such as password hashes are left out)."""
+    limiter.hit(f"export:user:{user.id}", 5, HOUR)
+    data = export_service.export(db, user)
+    auth_service.audit(db, "me.exported", client, user.id)
+    db.commit()
+    return JSONResponse(data, headers={"Content-Disposition": 'attachment; filename="paysplit-export.json"'})

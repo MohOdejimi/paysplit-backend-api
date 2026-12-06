@@ -32,6 +32,7 @@ from app.providers.flutterwave import FlutterwaveEvent
 from app.providers.payments import PaymentRouter
 from app.providers.ports import PaymentError, PaymentProvider, ProviderTransfer, TransferRequest
 from app.services import kyc_service, ledger_service
+from app.services import notification_service as notify
 from app.services.auth_service import audit
 
 logger = logging.getLogger("paysplit.transfers")
@@ -72,10 +73,27 @@ def _limit_breach(db: Session, t: Transfer) -> str | None:
     return None
 
 
-def _schedule_retry(t: Transfer, error: str) -> None:
+def _schedule_retry(db: Session, t: Transfer, error: str) -> None:
     t.status = TransferStatus.RETRYING
     t.last_error = error[:255]
     t.next_attempt_at = utcnow() + BACKOFF[min(max(t.attempts, 1), len(BACKOFF)) - 1]
+    user = db.get(User, t.user_id)
+    notify.record(db, user, "transfer_retrying", f"transfer_retrying:{t.id}:{t.attempts}",
+                  notify.transfer_retrying(user, Money(t.amount, t.currency), t.account_name, t.account_number,
+                                           max(t.attempts, 1)), transfer_id=t.id)
+
+
+def _notify_final(db: Session, t: Transfer) -> None:
+    user = db.get(User, t.user_id)
+    money = Money(t.amount, t.currency)
+    if t.status == TransferStatus.SUCCESS:
+        notify.record(db, user, "transfer_receipt", f"transfer_receipt:{t.id}",
+                      notify.transfer_receipt(user, money, t.account_name, t.account_number, t.reference),
+                      transfer_id=t.id, journal_entry_id=t.reserve_entry_id)
+    else:
+        notify.record(db, user, "transfer_failed", f"transfer_{t.status}:{t.id}",
+                      notify.transfer_failed(user, money, t.account_name, t.account_number, t.status, t.last_error),
+                      transfer_id=t.id)
 
 
 def _update_item(db: Session, t: Transfer, status: str, reason: str | None) -> None:
@@ -126,6 +144,7 @@ def apply_status(db: Session, t: Transfer, status: str, raw: str | None, message
     t.next_attempt_at, t.completed_at = None, utcnow()
     audit(db, f"transfer.{t.status}", None, t.user_id, transfer_id=str(t.id), previous=previous, source=source,
           amount=t.amount, currency=t.currency)
+    _notify_final(db, t)
     return True
 
 
@@ -161,7 +180,7 @@ def dispatch(db: Session, router: PaymentRouter, transfer_id: uuid.UUID) -> Tran
             found = provider.find_transfer(t.reference)
         except PaymentError as exc:
             _log(db, t, "lookup", "error", error=str(exc), retryable=exc.retryable)
-            _schedule_retry(t, str(exc))
+            _schedule_retry(db, t, str(exc))
             db.commit()
             return t
         _log(db, t, "lookup", "ok" if found else "not_found", found.raw_status if found else None)
@@ -182,7 +201,7 @@ def dispatch(db: Session, router: PaymentRouter, transfer_id: uuid.UUID) -> Tran
     except PaymentError as exc:
         _log(db, t, "initiate", "error", error=str(exc), retryable=exc.retryable)
         if exc.retryable:
-            _schedule_retry(t, str(exc))
+            _schedule_retry(db, t, str(exc))
         else:
             _fail(db, t, str(exc))
         db.commit()

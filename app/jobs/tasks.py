@@ -119,18 +119,21 @@ def _salary_users(db: Session) -> list[tuple[User, SalaryAccount]]:
     return [(u, a) for u, a in rows]
 
 
-def _send_once(db: Session, ctx: JobContext, job: str, period: str, user: User, message) -> str:
+def _send_once(db: Session, ctx: JobContext, job: str, period: str, user: User, message, kind: str) -> str:
     run, state = job_service.claim(db, job, period, str(user.id), now=ctx.now)
     if run is None:
         return "already_sent"
-    try:
-        ctx.email.send(message)
-    except Exception as exc:
-        logger.exception("%s email failed for user=%s", job, user.id)
-        job_service.fail(db, run, f"{type(exc).__name__}: {exc}")
-        return "error"
+    enabled = notification_service.email_enabled(user, kind)
+    if enabled:
+        try:
+            ctx.email.send(message)
+        except Exception as exc:
+            logger.exception("%s email failed for user=%s", job, user.id)
+            job_service.fail(db, run, f"{type(exc).__name__}: {exc}")
+            return "error"
+    notification_service.record(db, user, kind, f"{kind}:{user.id}:{period}", message, direct=enabled)
     job_service.finish(db, run)
-    return "sent"
+    return "sent" if enabled else "opted_out"
 
 
 def _rule_line(db: Session, rule) -> str:
@@ -156,7 +159,8 @@ def upcoming_split_reminders(db: Session, ctx: JobContext) -> dict[str, int]:
             counts["no_active_rules"] += 1
             continue
         message = notification_service.upcoming_split(user, tomorrow, [_rule_line(db, r) for r in rules])
-        counts[_send_once(db, ctx, "upcoming_split_reminders", tomorrow.isoformat(), user, message)] += 1
+        counts[_send_once(db, ctx, "upcoming_split_reminders", tomorrow.isoformat(), user, message,
+                          "upcoming_split")] += 1
     return dict(counts)
 
 
@@ -208,8 +212,13 @@ def monthly_summary(db: Session, ctx: JobContext) -> dict[str, int]:
         message = notification_service.monthly_summary(
             user, start.astimezone(ZoneInfo(user.timezone)), totals,
             account.currency, salary, wallets)
-        counts[_send_once(db, ctx, "monthly_summary", month, user, message)] += 1
+        counts[_send_once(db, ctx, "monthly_summary", month, user, message, "monthly_summary")] += 1
     return dict(counts)
+
+
+def send_notifications(db: Session, ctx: JobContext) -> dict[str, int]:
+    """The email outbox: sends pending notification emails and retries failed ones."""
+    return notification_service.deliver(db, ctx.email, now=ctx.now)
 
 
 JOBS: dict[str, Job] = {job.name: job for job in (
@@ -218,6 +227,7 @@ JOBS: dict[str, Job] = {job.name: job for job in (
     Job("reconcile", timedelta(minutes=15), reconcile),
     Job("upcoming_split_reminders", timedelta(hours=1), upcoming_split_reminders),
     Job("monthly_summary", timedelta(hours=1), monthly_summary),
+    Job("send_notifications", timedelta(minutes=1), send_notifications),
 )}
 
 

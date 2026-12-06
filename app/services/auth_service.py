@@ -221,8 +221,10 @@ def login(db: Session, email: str, password: str, client: ClientInfo, outbox: Ou
     user.locked_until = None
     _, pair = _start_session(db, user, audience, client)
     audit(db, f"{action}.success", client, user.id)
+    message = notify.new_login(user, now, client.ip, client.user_agent)
+    notify.record(db, user, "new_login", f"new_login:{uuid.uuid4()}", message, direct=True)
     db.commit()
-    outbox.append(notify.new_login(user, now, client.ip, client.user_agent))
+    outbox.append(message)
     return pair
 
 
@@ -294,8 +296,14 @@ def reset_password(db: Session, email: str, code: str, new_password: str,
         user.email_verified_at = utcnow()  # receiving the code proves mailbox ownership
     _revoke_sessions(db, AuthSession.user_id == user.id)
     audit(db, "auth.password.reset", client, user.id)
+    _password_changed(db, user, outbox)
+
+
+def _password_changed(db: Session, user: User, outbox: Outbox) -> None:
+    message = notify.password_changed(user)
+    notify.record(db, user, "password_changed", f"password_changed:{uuid.uuid4()}", message, direct=True)
     db.commit()
-    outbox.append(notify.password_changed(user))
+    outbox.append(message)
 
 
 def change_password(db: Session, user: User, audience: str, current_password: str, new_password: str,
@@ -310,6 +318,5 @@ def change_password(db: Session, user: User, audience: str, current_password: st
     _revoke_sessions(db, AuthSession.user_id == user.id)
     _, pair = _start_session(db, user, audience, client)
     audit(db, "auth.password.changed", client, user.id)
-    db.commit()
-    outbox.append(notify.password_changed(user))
+    _password_changed(db, user, outbox)
     return pair

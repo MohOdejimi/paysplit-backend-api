@@ -9,12 +9,16 @@ from app.api.routers import (
     admin,
     auth,
     beneficiaries,
+    dashboard,
+    notifications,
     jobs,
     kyc,
     me,
     rules,
     salary_account,
     splits,
+    statements,
+    transactions,
     transfers,
     wallets,
     webhooks,
@@ -43,6 +47,10 @@ app.include_router(beneficiaries.router)
 app.include_router(rules.router)
 app.include_router(splits.router)
 app.include_router(transfers.router)
+app.include_router(dashboard.router)
+app.include_router(transactions.router)
+app.include_router(statements.router)
+app.include_router(notifications.router)
 app.include_router(admin.router)
 app.include_router(webhooks.router)
 app.include_router(jobs.router)
