@@ -111,3 +111,17 @@ def test_readiness(client, monkeypatch):
     import app.main as main
     monkeypatch.setattr(main, "_provider_status", lambda name, configured: "down")
     assert client.get("/ready").json()["status"] == "degraded"
+
+
+def test_sentry_init_accepts_our_options():
+    import sentry_sdk
+
+    from app.main import init_sentry
+
+    try:
+        init_sentry("https://public@example.ingest.sentry.io/1")
+        options = sentry_sdk.get_client().options
+        assert options["data_collection"]["user_info"] is False
+        assert options["data_collection"]["http_bodies"] == []
+    finally:
+        sentry_sdk.init(dsn=None)

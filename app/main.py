@@ -34,13 +34,19 @@ from app.db.session import engine
 
 configure_logging(settings.log_level, settings.json_logs)
 
-if settings.sentry_dsn:
+
+def init_sentry(dsn: str) -> None:
+    # sentry-sdk 3 replaced send_default_pii with data_collection: no user identity, no request bodies (NIN, selfies).
     sentry_sdk.init(
-        dsn=settings.sentry_dsn,
+        dsn=dsn,
         environment=settings.environment,
         traces_sample_rate=0.1,
-        send_default_pii=False,
+        data_collection={"user_info": False, "http_bodies": []},
     )
+
+
+if settings.sentry_dsn:
+    init_sentry(settings.sentry_dsn)
 
 logger = logging.getLogger("paysplit")
 
