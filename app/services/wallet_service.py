@@ -96,7 +96,9 @@ def delete(db: Session, user: User, wallet: Wallet, client: ClientInfo) -> None:
     if balance.amount != 0:
         raise AppError(409, "WALLET_NOT_EMPTY", "Move the money out of this wallet before deleting it.",
                        {"balance": balance.amount, "currency": balance.currency})
-    # Phase 6: also refuse while a split rule still allocates to this wallet.
+    if rule_id := linked_rule_id(db, "wallet", wallet.id):
+        raise AppError(409, "WALLET_HAS_RULE", "Delete the split rule for this wallet first.",
+                       {"rule_id": str(rule_id)})
     wallet.deleted_at = utcnow()
     audit(db, "wallet.deleted", client, user.id, wallet_id=str(wallet.id))
     db.commit()
@@ -135,3 +137,10 @@ def move_to_salary(db: Session, user: User, wallet: Wallet, amount: int, idempot
     audit(db, "wallet.moved_to_salary", client, user.id, wallet_id=str(wallet.id), amount=amount)
     db.commit()
     return entry
+
+
+def linked_rule_id(db: Session, destination_type: str, destination_id: uuid.UUID) -> uuid.UUID | None:
+    from app.db.models import SplitRule
+    return db.scalar(select(SplitRule.id).where(SplitRule.destination_type == destination_type,
+                                                SplitRule.destination_id == destination_id,
+                                                SplitRule.deleted_at.is_(None)))

@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints, field_validator
 
+from app.api.schemas.rules import SplitRuleBrief
 from app.db.models import Beneficiary, BeneficiaryCategory
 
 AccountNumber = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{10}$")]
@@ -72,5 +73,5 @@ class BeneficiaryResponse(BaseModel):
 
 
 class BeneficiaryDetailResponse(BeneficiaryResponse):
-    linked_rule: dict | None = None  # Phase 6
+    linked_rule: SplitRuleBrief | None = None
     transfers: list[dict] = []  # Phase 8

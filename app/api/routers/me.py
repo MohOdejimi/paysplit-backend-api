@@ -9,14 +9,14 @@ from app.core.deps import CurrentUser, DbSession, VerifiedUser
 from app.core.errors import AppError
 from app.db.models import User
 from app.domain.salary import next_salary_date
-from app.services import kyc_service, salary_service, wallet_service
+from app.services import kyc_service, rule_service, salary_service, wallet_service
 
 router = APIRouter(tags=["me"])
 
 
 def _me(db, user: User) -> MeResponse:
     return MeResponse.from_user(user, kyc_service.status_of(db, user), salary_service.is_active(db, user),
-                              wallet_service.has_wallet(db, user))
+                              wallet_service.has_wallet(db, user), rule_service.has_active_rule(db, user))
 
 
 @router.get("/me", response_model=MeResponse)
@@ -38,7 +38,7 @@ def update_profile(body: ProfileUpdateRequest, user: VerifiedUser, db: DbSession
 @router.get("/me/onboarding", response_model=OnboardingChecklist)
 def get_onboarding(user: CurrentUser, db: DbSession) -> OnboardingChecklist:
     return build_checklist(user, kyc_service.status_of(db, user), salary_service.is_active(db, user),
-                              wallet_service.has_wallet(db, user))
+                              wallet_service.has_wallet(db, user), rule_service.has_active_rule(db, user))
 
 
 def _salary_date(user: User) -> SalaryDateResponse:

@@ -131,7 +131,17 @@ def update(db: Session, user: User, router: PaymentRouter, beneficiary: Benefici
 
 
 def delete(db: Session, user: User, beneficiary: Beneficiary, client: ClientInfo) -> None:
-    # Phase 6/8: refuse while a split rule or an in-flight transfer still points here.
+    # Phase 8: also refuse while a transfer to this beneficiary is in flight.
+    if rule_id := linked_rule_id(db, "beneficiary", beneficiary.id):
+        raise AppError(409, "BENEFICIARY_HAS_RULE", "Delete the split rule for this beneficiary first.",
+                       {"rule_id": str(rule_id)})
     beneficiary.deleted_at = utcnow()
     audit(db, "beneficiary.deleted", client, user.id, beneficiary_id=str(beneficiary.id))
     db.commit()
+
+
+def linked_rule_id(db: Session, destination_type: str, destination_id: uuid.UUID) -> uuid.UUID | None:
+    from app.db.models import SplitRule
+    return db.scalar(select(SplitRule.id).where(SplitRule.destination_type == destination_type,
+                                                SplitRule.destination_id == destination_id,
+                                                SplitRule.deleted_at.is_(None)))

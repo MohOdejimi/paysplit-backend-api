@@ -32,8 +32,7 @@ class OnboardingChecklist(BaseModel):
 
 
 def build_checklist(user: User, kyc_status: str, salary_account_active: bool = False,
-                    has_wallet: bool = False) -> OnboardingChecklist:
-    # Split rules land in Phase 6; that step stays incomplete until then.
+                    has_wallet: bool = False, has_rule: bool = False) -> OnboardingChecklist:
     steps = [
         OnboardingStep(key="verify_email", label="Verify your email", complete=user.email_verified),
         OnboardingStep(key="complete_profile", label="Add your country and phone number",
@@ -45,7 +44,8 @@ def build_checklist(user: User, kyc_status: str, salary_account_active: bool = F
         OnboardingStep(key="create_salary_account", label="Get your salary account",
                        complete=salary_account_active),
         OnboardingStep(key="create_wallet", label="Create your first wallet", complete=has_wallet),
-        OnboardingStep(key="create_split_rule", label="Create your first split rule", complete=False),
+        OnboardingStep(key="create_split_rule", label="Create your first split rule",
+                       complete=has_rule),
     ]
     next_step = next((s.key for s in steps if not s.complete), None)
     return OnboardingChecklist(complete=next_step is None, next_step=next_step, kyc_status=kyc_status, steps=steps)
@@ -75,8 +75,9 @@ class MeResponse(BaseModel):
 
     @classmethod
     def from_user(cls, user: User, kyc_status: str = KycStatus.NOT_STARTED,
-                  salary_account_active: bool = False, has_wallet: bool = False) -> "MeResponse":
-        checklist = build_checklist(user, kyc_status, salary_account_active, has_wallet)
+                  salary_account_active: bool = False, has_wallet: bool = False,
+                  has_rule: bool = False) -> "MeResponse":
+        checklist = build_checklist(user, kyc_status, salary_account_active, has_wallet, has_rule)
         return cls(
             id=user.id,
             first_name=user.first_name,

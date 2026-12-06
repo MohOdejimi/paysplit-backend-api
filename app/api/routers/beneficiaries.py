@@ -16,7 +16,10 @@ from app.api.schemas.common import Page, PageNumber, PageSize
 from app.core.deps import Client, CurrentUser, DbSession, KycApprovedUser, Payments
 from app.core.rate_limit import MINUTE, limiter
 from app.db.models import BeneficiaryCategory
-from app.services import beneficiary_service
+from app.api.schemas.rules import SplitRuleBrief
+from app.core.errors import AppError
+from app.db.models import DestinationType
+from app.services import beneficiary_service, rule_service
 
 router = APIRouter(tags=["beneficiaries"])
 
@@ -53,7 +56,18 @@ def list_beneficiaries(user: CurrentUser, db: DbSession, category: BeneficiaryCa
 
 @router.get("/beneficiaries/{beneficiary_id}", response_model=BeneficiaryDetailResponse)
 def get_beneficiary(beneficiary_id: uuid.UUID, user: CurrentUser, db: DbSession):
-    return BeneficiaryDetailResponse.of(beneficiary_service.get(db, user, beneficiary_id))
+    b = beneficiary_service.get(db, user, beneficiary_id)
+    rule = rule_service.for_destination(db, user, DestinationType.BENEFICIARY, b.id)
+    return BeneficiaryDetailResponse.of(b, linked_rule=SplitRuleBrief.of(rule))
+
+
+@router.get("/beneficiaries/{beneficiary_id}/rule", response_model=SplitRuleBrief)
+def beneficiary_rule(beneficiary_id: uuid.UUID, user: CurrentUser, db: DbSession):
+    b = beneficiary_service.get(db, user, beneficiary_id)
+    rule = rule_service.for_destination(db, user, DestinationType.BENEFICIARY, b.id)
+    if rule is None:
+        raise AppError(404, "RULE_NOT_FOUND", "This beneficiary has no split rule.")
+    return SplitRuleBrief.of(rule)
 
 
 @router.patch("/beneficiaries/{beneficiary_id}", response_model=BeneficiaryDetailResponse)
@@ -63,7 +77,9 @@ def update_beneficiary(beneficiary_id: uuid.UUID, body: BeneficiaryUpdateRequest
     changes = body.model_dump(exclude_unset=True)
     if {"bank_code", "account_number"} & changes.keys():
         limiter.hit(f"resolve:user:{user.id}", 20, 10 * MINUTE)
-    return BeneficiaryDetailResponse.of(beneficiary_service.update(db, user, payments, b, changes, client))
+    b = beneficiary_service.update(db, user, payments, b, changes, client)
+    rule = rule_service.for_destination(db, user, DestinationType.BENEFICIARY, b.id)
+    return BeneficiaryDetailResponse.of(b, linked_rule=SplitRuleBrief.of(rule))
 
 
 @router.delete("/beneficiaries/{beneficiary_id}", status_code=204)

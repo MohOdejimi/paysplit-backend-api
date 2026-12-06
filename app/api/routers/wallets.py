@@ -13,22 +13,26 @@ from app.api.schemas.wallets import (
     WalletResponse,
     WalletUpdateRequest,
 )
+from app.core.errors import AppError
 from app.core.deps import Client, CurrentUser, DbSession, KycApprovedUser
 from app.db.models import WalletCategory
-from app.services import ledger_service, wallet_service
+from app.api.schemas.rules import SplitRuleBrief
+from app.db.models import DestinationType
+from app.services import ledger_service, rule_service, wallet_service
 
 router = APIRouter(prefix="/wallets", tags=["wallets"])
 
 
-def _detail(db, wallet) -> WalletDetailResponse:
+def _detail(db, user, wallet) -> WalletDetailResponse:
     recent, _ = wallet_service.activity(db, wallet, 1, 10)
-    return WalletDetailResponse.detail(wallet, wallet_service.stats(db, wallet), recent)
+    rule = rule_service.for_destination(db, user, DestinationType.WALLET, wallet.id)
+    return WalletDetailResponse.detail(wallet, wallet_service.stats(db, wallet), recent, rule)
 
 
 @router.post("", response_model=WalletDetailResponse, status_code=201)
 def create_wallet(body: WalletCreateRequest, user: KycApprovedUser, db: DbSession, client: Client):
     wallet = wallet_service.create(db, user, body.name, body.category, body.currency, body.target_amount, client)
-    return _detail(db, wallet)
+    return _detail(db, user, wallet)
 
 
 @router.get("", response_model=Page[WalletResponse])
@@ -41,7 +45,7 @@ def list_wallets(user: CurrentUser, db: DbSession, category: WalletCategory | No
 
 @router.get("/{wallet_id}", response_model=WalletDetailResponse)
 def get_wallet(wallet_id: uuid.UUID, user: CurrentUser, db: DbSession):
-    return _detail(db, wallet_service.get(db, user, wallet_id))
+    return _detail(db, user, wallet_service.get(db, user, wallet_id))
 
 
 @router.patch("/{wallet_id}", response_model=WalletDetailResponse)
@@ -49,7 +53,7 @@ def update_wallet(wallet_id: uuid.UUID, body: WalletUpdateRequest, user: KycAppr
                   client: Client):
     wallet = wallet_service.get(db, user, wallet_id)
     wallet = wallet_service.update(db, user, wallet, body.model_dump(exclude_unset=True), client)
-    return _detail(db, wallet)
+    return _detail(db, user, wallet)
 
 
 @router.delete("/{wallet_id}", status_code=204)
@@ -75,3 +79,12 @@ def move_to_salary(wallet_id: uuid.UUID, body: MoveToSalaryRequest, user: KycApp
     return MoveToSalaryResponse(entry_id=entry.id,
                                 wallet_balance=MoneyResponse.of(wallet_service.stats(db, wallet).balance),
                                 salary_balance=MoneyResponse.of(salary))
+
+
+@router.get("/{wallet_id}/rule", response_model=SplitRuleBrief)
+def wallet_rule(wallet_id: uuid.UUID, user: CurrentUser, db: DbSession):
+    wallet = wallet_service.get(db, user, wallet_id)
+    rule = rule_service.for_destination(db, user, DestinationType.WALLET, wallet.id)
+    if rule is None:
+        raise AppError(404, "RULE_NOT_FOUND", "This wallet has no split rule.")
+    return SplitRuleBrief.of(rule)

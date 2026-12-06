@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.api.schemas.money import MoneyResponse
+from app.api.schemas.rules import SplitRuleBrief
 from app.db.models import Wallet, WalletCategory
 from app.domain.money import CurrencyError, Money, normalize_currency
 from app.services.wallet_service import Activity, WalletStats
@@ -80,12 +81,13 @@ class ActivityResponse(BaseModel):
 class WalletDetailResponse(WalletResponse):
     total_allocated: MoneyResponse
     total_moved_back: MoneyResponse
-    linked_rule: dict | None = None  # Phase 6
+    linked_rule: SplitRuleBrief | None = None
     recent_activity: list[ActivityResponse]
 
     @classmethod
-    def detail(cls, wallet: Wallet, stats: WalletStats, activity: list[Activity]) -> "WalletDetailResponse":
-        return cls.build(wallet, stats.balance, total_allocated=MoneyResponse.of(stats.total_allocated),
+    def detail(cls, wallet: Wallet, stats: WalletStats, activity: list[Activity],
+               rule=None) -> "WalletDetailResponse":
+        return cls.build(wallet, stats.balance, linked_rule=SplitRuleBrief.of(rule), total_allocated=MoneyResponse.of(stats.total_allocated),
                          total_moved_back=MoneyResponse.of(stats.total_moved_back),
                          recent_activity=[ActivityResponse.of(a) for a in activity])
 

@@ -7,10 +7,14 @@ from app.db.models.payin import IncomingPayment, PayinSource
 from app.db.models.salary_account import SalaryAccount, SalaryAccountStatus
 from app.db.models.session import AuthSession
 from app.db.models.user import User, UserRole, UserStatus
+from app.db.models.split_rule import DestinationType, RuleStatus, SplitRule
 from app.db.models.wallet import Wallet, WalletCategory
 from app.db.models.webhook_event import WebhookEvent
 
 __all__ = [
+    "DestinationType",
+    "RuleStatus",
+    "SplitRule",
     "Beneficiary",
     "BeneficiaryCategory",
     "Wallet",
