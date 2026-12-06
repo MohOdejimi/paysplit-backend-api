@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from app.core.config import settings
 from app.db.models import User
+from app.domain.money import Money
 from app.providers.ports import EmailMessage
 
 
@@ -76,3 +77,36 @@ def kyc_result(user: User, status: str, attempts_left: int) -> EmailMessage:
         body += (f" You have {attempts_left} attempt(s) left." if attempts_left > 0
                  else " Contact support to continue.")
     return _msg(user, subject, body)
+
+
+def upcoming_split(user: User, salary_date: date, rule_lines: list[str]) -> EmailMessage:
+    rules = "\n".join(f"- {line}" for line in rule_lines)
+    return _msg(
+        user,
+        "Your salary split runs tomorrow",
+        f"Your salary is expected tomorrow, {salary_date:%A %d %B}. When it reaches your PaySplit salary account, "
+        f"these rules will run in this order:\n\n{rules}\n\n"
+        "Rules that don't fit what's left are skipped, and anything not allocated stays in your salary balance. "
+        "To change anything, update your split rules before then.",
+    )
+
+
+def monthly_summary(user: User, month_start: datetime, totals: dict[str, int], currency: str,
+                    salary: Money, wallets: list[tuple[str, Money]]) -> EmailMessage:
+    def fmt(amount: int) -> str:
+        return Money(amount, currency).format()
+
+    lines = [
+        f"Salary received: {fmt(totals['received'])} ({totals['payins']} payment(s))",
+        f"Moved to wallets: {fmt(totals['to_wallets'])}",
+        f"Sent to beneficiaries: {fmt(totals['sent'])}",
+        f"Returned to salary (failed or reversed transfers): {fmt(totals['returned'])}",
+        f"Splits run: {totals['splits']}",
+    ]
+    balances = [f"Salary balance: {salary.format()}"] + [f"{name}: {money.format()}" for name, money in wallets]
+    return _msg(
+        user,
+        f"Your PaySplit summary for {month_start:%B %Y}",
+        f"Here's how your money moved in {month_start:%B %Y}:\n\n" + "\n".join(lines)
+        + "\n\nYour balances now:\n\n" + "\n".join(balances),
+    )

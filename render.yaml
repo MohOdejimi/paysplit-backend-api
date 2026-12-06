@@ -23,6 +23,8 @@ services:
         sync: false
       - key: FLW_WEBHOOK_HASH
         sync: false
+      - key: JOB_SECRET
+        sync: false
       - key: SMILE_ID_PARTNER_ID
         sync: false
       - key: SMILE_ID_API_KEY

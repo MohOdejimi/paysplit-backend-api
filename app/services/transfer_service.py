@@ -218,12 +218,16 @@ def process_due(db: Session, router: PaymentRouter, limit: int = 50) -> dict[str
     return _dispatch_all(db, router, due_ids(db, limit))
 
 
+def dispatch_execution(db: Session, router: PaymentRouter, execution_id: uuid.UUID) -> dict[str, int]:
+    ids = list(db.scalars(select(Transfer.id).join(
+        SplitExecutionItem, SplitExecutionItem.id == Transfer.split_execution_item_id).where(
+        SplitExecutionItem.execution_id == execution_id, Transfer.status == TransferStatus.PENDING)))
+    return _dispatch_all(db, router, ids)
+
+
 def dispatch_for_execution(factory: sessionmaker, router: PaymentRouter, execution_id: uuid.UUID) -> None:
     with factory() as db:
-        ids = list(db.scalars(select(Transfer.id).join(
-            SplitExecutionItem, SplitExecutionItem.id == Transfer.split_execution_item_id).where(
-            SplitExecutionItem.execution_id == execution_id, Transfer.status == TransferStatus.PENDING)))
-        _dispatch_all(db, router, ids)
+        dispatch_execution(db, router, execution_id)
 
 
 def schedule(background: BackgroundTasks, factory: sessionmaker, router: PaymentRouter,

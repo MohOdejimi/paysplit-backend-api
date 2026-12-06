@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Test mode only: which sandbox outcome new transfer references ask for (success | failed).
     flw_test_transfer_outcome: str = "success"
 
+    # Shared secret for POST /internal/jobs/{name}; the endpoint is off while empty.
+    job_secret: str = ""
+
     smile_id_partner_id: str = ""
     smile_id_api_key: str = ""
     smile_id_callback_url: str = ""

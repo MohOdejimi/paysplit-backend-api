@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks
 
 from app.api.routers.auth import _send, _tokens
 from app.api.schemas.auth import LoginRequest, TokenResponse
+from app.api.schemas.jobs import JobResult, JobRunResponse
 from app.api.schemas.ledger import LedgerIntegrityResponse
 from app.api.schemas.me import MeResponse
 from app.api.schemas.money import MoneyResponse
@@ -21,7 +22,15 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.core.deps import AdminCtx, Client, DbSession, Email, Payments, SessionFactory
 from app.core.rate_limit import MINUTE, limiter
-from app.services import auth_service, ledger_service, reconciliation_service, salary_service, transfer_service
+from app.jobs import tasks
+from app.services import (
+    auth_service,
+    job_service,
+    ledger_service,
+    reconciliation_service,
+    salary_service,
+    transfer_service,
+)
 from app.services.auth_service import Outbox, normalize_email
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -122,3 +131,19 @@ def resolve_issue(issue_id: uuid.UUID, body: ResolveIssueRequest, ctx: AdminCtx,
     auth_service.audit(db, "admin.reconciliation_resolved", client, ctx.user.id, issue_id=str(issue_id))
     db.commit()
     return ReconciliationIssueResponse.of(issue)
+
+
+@router.post("/jobs/{name}/run", response_model=JobResult)
+def run_job(name: str, ctx: AdminCtx, db: DbSession, payments: Payments, email: Email, client: Client) -> JobResult:
+    """Runs a scheduled job now, outside the cron's period. Per-user emails still go out only once."""
+    outcome = tasks.run(db, name, payments, email, trigger="admin")
+    auth_service.audit(db, "admin.job_run", client, ctx.user.id, job=name, status=outcome.status)
+    db.commit()
+    return JobResult.of(outcome)
+
+
+@router.get("/jobs", response_model=Page[JobRunResponse])
+def job_runs(ctx: AdminCtx, db: DbSession, job: str | None = None, page: PageNumber = 1, page_size: PageSize = 20):
+    """Recent runs of the scheduled jobs, newest first."""
+    rows, total = job_service.list_runs(db, job, page, page_size)
+    return Page(items=[JobRunResponse.of(r) for r in rows], total=total, page=page, page_size=page_size)
