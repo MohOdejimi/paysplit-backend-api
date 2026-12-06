@@ -31,8 +31,9 @@ class OnboardingChecklist(BaseModel):
     steps: list[OnboardingStep]
 
 
-def build_checklist(user: User, kyc_status: str) -> OnboardingChecklist:
-    # Salary account, wallet and split rule land in later phases; they stay incomplete until then.
+def build_checklist(user: User, kyc_status: str, salary_account_active: bool = False,
+                    has_wallet: bool = False) -> OnboardingChecklist:
+    # Split rules land in Phase 6; that step stays incomplete until then.
     steps = [
         OnboardingStep(key="verify_email", label="Verify your email", complete=user.email_verified),
         OnboardingStep(key="complete_profile", label="Add your country and phone number",
@@ -41,8 +42,9 @@ def build_checklist(user: User, kyc_status: str) -> OnboardingChecklist:
                        status=kyc_status),
         OnboardingStep(key="set_salary_day", label="Set your expected salary day",
                        complete=user.expected_salary_day is not None),
-        OnboardingStep(key="create_salary_account", label="Get your salary account", complete=False),
-        OnboardingStep(key="create_wallet", label="Create your first wallet", complete=False),
+        OnboardingStep(key="create_salary_account", label="Get your salary account",
+                       complete=salary_account_active),
+        OnboardingStep(key="create_wallet", label="Create your first wallet", complete=has_wallet),
         OnboardingStep(key="create_split_rule", label="Create your first split rule", complete=False),
     ]
     next_step = next((s.key for s in steps if not s.complete), None)
@@ -67,12 +69,14 @@ class MeResponse(BaseModel):
     country: str | None
     phone: str | None
     expected_salary_day: int | None
+    timezone: str
     created_at: datetime
     onboarding: OnboardingStatus
 
     @classmethod
-    def from_user(cls, user: User, kyc_status: str = KycStatus.NOT_STARTED) -> "MeResponse":
-        checklist = build_checklist(user, kyc_status)
+    def from_user(cls, user: User, kyc_status: str = KycStatus.NOT_STARTED,
+                  salary_account_active: bool = False, has_wallet: bool = False) -> "MeResponse":
+        checklist = build_checklist(user, kyc_status, salary_account_active, has_wallet)
         return cls(
             id=user.id,
             first_name=user.first_name,
@@ -84,6 +88,7 @@ class MeResponse(BaseModel):
             country=user.country,
             phone=user.phone,
             expected_salary_day=user.expected_salary_day,
+            timezone=user.timezone,
             created_at=user.created_at,
             onboarding=OnboardingStatus(
                 email_verified=user.email_verified,

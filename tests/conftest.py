@@ -28,17 +28,24 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 import app.db.models  # noqa: E402,F401
-from app.core.deps import get_db, get_email_provider, get_verification_router  # noqa: E402
+from app.core.deps import get_db, get_email_provider, get_payment_router, get_verification_router  # noqa: E402
 from app.core.rate_limit import limiter  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
 from app.domain.kyc import KycStatus  # noqa: E402
+from app.providers.payments import PaymentRouter  # noqa: E402
 from app.providers.ports import (  # noqa: E402
     EmailMessage,
     KycJob,
     KycResult,
+    Bank,
     KycSubmission,
+    PaymentError,
+    ResolvedAccount,
     VerificationError,
+    VerifiedCharge,
+    VirtualAccount,
+    VirtualAccountRequest,
 )
 from app.providers.smileid import map_status  # noqa: E402
 from app.providers.verification import VerificationRouter  # noqa: E402
@@ -90,6 +97,59 @@ class FakeVerificationProvider:
         return KycResult(job_id, complete=True, status=map_status(verdict), provider_result=verdict)
 
 
+class FakePaymentProvider:
+    name = "flutterwave"
+    currency = "NGN"
+
+    def __init__(self) -> None:
+        self.requests: list[VirtualAccountRequest] = []
+        self.charges: dict[str, VerifiedCharge] = {}
+        self.provision_error: PaymentError | None = None
+        self.verify_error: PaymentError | None = None
+        self.verify_calls = 0
+        self.banks = [Bank("044", "Access Bank"), Bank("058", "Guaranty Trust Bank"), Bank("057", "Zenith Bank")]
+        self.accounts = {("044", "0690000032"): "Pastor Bright", ("058", "0123456789"): "Grace Okafor"}
+        self.resolve_error: PaymentError | None = None
+        self.bank_calls = 0
+        self.resolve_calls = 0
+
+    def list_banks(self) -> list[Bank]:
+        self.bank_calls += 1
+        return list(self.banks)
+
+    def resolve_account(self, bank_code: str, account_number: str) -> ResolvedAccount:
+        self.resolve_calls += 1
+        if self.resolve_error:
+            raise self.resolve_error
+        name = self.accounts.get((bank_code, account_number))
+        if name is None:
+            raise PaymentError("Sorry, recipient account could not be validated", retryable=False)
+        return ResolvedAccount(account_number, name, bank_code)
+
+    def provision_virtual_account(self, request: VirtualAccountRequest) -> VirtualAccount:
+        if self.provision_error:
+            raise self.provision_error
+        self.requests.append(request)
+        return VirtualAccount(account_number="0067100155", account_name=f"{request.first_name} {request.last_name}",
+                              bank_name="Mock Bank", reference=request.reference,
+                              order_ref=f"URF_{len(self.requests)}")
+
+    def verify_transaction(self, transaction_id: str) -> VerifiedCharge:
+        self.verify_calls += 1
+        if self.verify_error:
+            raise self.verify_error
+        if transaction_id not in self.charges:
+            raise PaymentError("No transaction was found for this id", retryable=False, status_code=400)
+        return self.charges[transaction_id]
+
+
+@pytest.fixture
+def payment_provider() -> FakePaymentProvider:
+    from app.services.beneficiary_service import clear_bank_cache
+    clear_bank_cache()
+    return FakePaymentProvider()
+
+
 @pytest.fixture
 def kyc_provider() -> FakeVerificationProvider:
     return FakeVerificationProvider()
@@ -118,7 +178,7 @@ def outbox() -> FakeEmailProvider:
 
 
 @pytest.fixture
-def client(session_factory, outbox, kyc_provider):
+def client(session_factory, outbox, kyc_provider, payment_provider):
     def _get_db():
         session = session_factory()
         try:
@@ -129,6 +189,7 @@ def client(session_factory, outbox, kyc_provider):
     app.dependency_overrides[get_db] = _get_db
     app.dependency_overrides[get_email_provider] = lambda: outbox
     app.dependency_overrides[get_verification_router] = lambda: VerificationRouter({"NG": kyc_provider})
+    app.dependency_overrides[get_payment_router] = lambda: PaymentRouter({"NG": payment_provider})
     limiter.reset()
     with TestClient(app) as test_client:
         yield test_client

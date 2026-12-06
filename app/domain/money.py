@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 # ISO 4217 minor-unit exponents. Add a currency here before it can be held in the ledger.
 CURRENCY_EXPONENTS: dict[str, int] = {
@@ -64,3 +65,19 @@ class Money:
         text = f"{major:,}" + (f".{minor:0{exponent}d}" if exponent else "")
         symbol = CURRENCY_SYMBOLS.get(self.currency)
         return f"{sign}{symbol}{text}" if symbol else f"{sign}{self.currency} {text}"
+
+
+def to_minor(amount: object, currency: str) -> int:
+    """Provider decimal amount (e.g. naira "1500.50") -> integer minor units, exactly."""
+    currency = normalize_currency(currency)
+    try:
+        scaled = Decimal(str(amount)).scaleb(CURRENCY_EXPONENTS[currency])
+    except InvalidOperation as exc:
+        raise CurrencyError(f"Invalid amount: {amount!r}") from exc
+    if scaled != scaled.to_integral_value():
+        raise CurrencyError(f"{amount!r} has more precision than {currency} allows")
+    return int(scaled)
+
+
+def to_major(money: Money) -> Decimal:
+    return Decimal(money.amount).scaleb(-CURRENCY_EXPONENTS[money.currency])

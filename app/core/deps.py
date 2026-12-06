@@ -15,6 +15,7 @@ from app.db.base import utcnow
 from app.db.models import AuthSession, KycStatus, KycVerification, User, UserStatus
 from app.db.session import SessionLocal
 from app.providers.email import build_email_provider
+from app.providers.payments import PaymentRouter, build_payment_router
 from app.providers.ports import EmailProvider
 from app.providers.verification import VerificationRouter, build_verification_router
 
@@ -47,9 +48,20 @@ def get_verification_router() -> VerificationRouter:
     return _verification_router
 
 
+_payment_router: PaymentRouter | None = None
+
+
+def get_payment_router() -> PaymentRouter:
+    global _payment_router
+    if _payment_router is None:
+        _payment_router = build_payment_router()
+    return _payment_router
+
+
 DbSession = Annotated[Session, Depends(get_db)]
 Email = Annotated[EmailProvider, Depends(get_email_provider)]
 Verifier = Annotated[VerificationRouter, Depends(get_verification_router)]
+Payments = Annotated[PaymentRouter, Depends(get_payment_router)]
 
 
 @dataclass(frozen=True)

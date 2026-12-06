@@ -2,29 +2,25 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.providers.smileid import compute_signature
 
-FLW_CLIENT = TestClient(app)
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
-def test_flutterwave_webhook_accepts_valid_hash():
+def test_flutterwave_webhook_accepts_valid_hash(client):
     body = (FIXTURES / "flutterwave" / "transfer_failed.json").read_bytes()
-    r = FLW_CLIENT.post("/webhooks/flutterwave", content=body, headers={"verif-hash": "test-flw-hash"})
+    r = client.post("/webhooks/flutterwave", content=body, headers={"verif-hash": "test-flw-hash"})
     assert r.status_code == 200
 
 
-def test_flutterwave_webhook_rejects_bad_hash():
+def test_flutterwave_webhook_rejects_bad_hash(client):
     body = (FIXTURES / "flutterwave" / "transfer_successful.json").read_bytes()
-    assert FLW_CLIENT.post("/webhooks/flutterwave", content=body, headers={"verif-hash": "nope"}).status_code == 401
-    assert FLW_CLIENT.post("/webhooks/flutterwave", content=body).status_code == 401
+    assert client.post("/webhooks/flutterwave", content=body, headers={"verif-hash": "nope"}).status_code == 401
+    assert client.post("/webhooks/flutterwave", content=body).status_code == 401
 
 
-def test_flutterwave_webhook_rejects_malformed_body():
-    r = FLW_CLIENT.post("/webhooks/flutterwave", content=b"not json", headers={"verif-hash": "test-flw-hash"})
+def test_flutterwave_webhook_rejects_malformed_body(client):
+    r = client.post("/webhooks/flutterwave", content=b"not json", headers={"verif-hash": "test-flw-hash"})
     assert r.status_code == 400
 
 

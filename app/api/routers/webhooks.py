@@ -5,9 +5,10 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from app.api.routers.auth import _send
 from app.core.config import settings
-from app.core.deps import DbSession, Email, Verifier
+from app.core.deps import DbSession, Email, Payments, Verifier
 from app.providers import flutterwave, smileid
-from app.services import kyc_service
+from app.providers.ports import PaymentError
+from app.services import kyc_service, salary_service
 from app.services.auth_service import Outbox
 
 logger = logging.getLogger("paysplit.webhooks")
@@ -16,30 +17,39 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 
 @router.post("/flutterwave")
-async def flutterwave_webhook(request: Request) -> Response:
-    if not flutterwave.verify_webhook(
-        request.headers.get("verif-hash"), settings.flw_webhook_hash
-    ):
+async def flutterwave_webhook(request: Request, db: DbSession, payments: Payments) -> Response:
+    if not flutterwave.verify_webhook(request.headers.get("verif-hash"), settings.flw_webhook_hash):
         logger.warning("Flutterwave webhook rejected: bad or missing verif-hash")
         return Response(status_code=401)
 
     try:
         payload = json.loads(await request.body())
+        if not isinstance(payload, dict):
+            raise ValueError
         event = flutterwave.parse_webhook(payload)
     except (ValueError, AttributeError):
         logger.warning("Flutterwave webhook rejected: malformed body")
         return Response(status_code=400)
 
-    # TODO(phase 4/8): dedupe on provider_id, re-verify via GET /transfers/{id}
-    # or /transactions/{id}/verify, then update transfer/pay-in + ledger.
-    logger.warning(
-        "Flutterwave webhook OK kind=%s id=%s ref=%s status=%s amount_kobo=%s",
-        event.kind,
-        event.provider_id,
-        event.reference,
-        event.status,
-        event.amount_kobo,
-    )
+    provider = payments.by_name("flutterwave")
+    if provider is None:
+        return Response(status_code=404)
+
+    if event.kind == "charge":
+        try:
+            outcome = salary_service.handle_flutterwave_charge(db, provider, event, payload)
+        except PaymentError as exc:
+            # Event stays unprocessed; Flutterwave's retry (or reconciliation) picks it up again.
+            logger.warning("Flutterwave charge %s not processed: %s", event.provider_id, exc)
+            return Response(status_code=503 if exc.retryable else 200)
+        logger.info("Flutterwave charge %s -> %s", event.provider_id, outcome.status)
+        return Response(status_code=200)
+
+    # Transfer events are stored for the Phase 8 transfer state machine.
+    if event.provider_id:
+        salary_service.store_event(db, provider.name, f"{event.kind}:{event.provider_id}:{event.raw_status}",
+                                   (event.event or event.kind)[:64], payload)
+    logger.info("Flutterwave %s event stored id=%s status=%s", event.kind, event.provider_id, event.status)
     return Response(status_code=200)
 
 

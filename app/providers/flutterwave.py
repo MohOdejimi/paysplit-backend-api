@@ -6,10 +6,25 @@ transaction/transfer with the Flutterwave API before trusting it.
 """
 
 import hmac
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
+
+import httpx
+
+from app.domain.money import CurrencyError, to_minor
+from app.providers.ports import (
+    Bank,
+    PaymentError,
+    ResolvedAccount,
+    VerifiedCharge,
+    VirtualAccount,
+    VirtualAccountRequest,
+)
+
+logger = logging.getLogger("paysplit.flutterwave")
 
 
 class FlwStatus(StrEnum):
@@ -39,6 +54,9 @@ class FlutterwaveEvent:
     amount_kobo: int | None
     currency: str | None
     message: str | None
+    tx_ref: str | None = None
+    flw_ref: str | None = None
+    customer_email: str | None = None
 
 
 def verify_webhook(header_value: str | None, secret_hash: str) -> bool:
@@ -87,4 +105,114 @@ def parse_webhook(payload: dict) -> FlutterwaveEvent:
         amount_kobo=to_kobo(data.get("amount")),
         currency=data.get("currency"),
         message=data.get("complete_message") or data.get("processor_response"),
+        tx_ref=data.get("tx_ref") or data.get("txRef"),
+        flw_ref=data.get("flw_ref") or data.get("flwRef"),
+        customer_email=(data.get("customer") or {}).get("email"),
     )
+
+
+def charge_from(data: dict) -> VerifiedCharge:
+    currency = (data.get("currency") or "").upper()
+    try:
+        amount = to_minor(data.get("amount"), currency)
+    except CurrencyError as exc:
+        raise PaymentError(f"Unusable charge amount: {exc}", retryable=False) from exc
+    meta = data.get("meta") or {}
+    return VerifiedCharge(
+        transaction_id=str(data.get("id")),
+        status=map_status(data.get("status")).value,
+        amount=amount,
+        currency=currency,
+        tx_ref=data.get("tx_ref"),
+        flw_ref=data.get("flw_ref"),
+        customer_email=(data.get("customer") or {}).get("email"),
+        payer_name=meta.get("originatorname") if isinstance(meta, dict) else None,
+        narration=data.get("narration"),
+    )
+
+
+def local_phone(phone: str | None) -> str | None:
+    return "0" + phone[4:] if phone and phone.startswith("+234") else phone
+
+
+# Smile ID's sandbox NIN is 10 digits but Flutterwave requires 11; test mode sends this placeholder instead.
+SANDBOX_NIN = "12345678901"
+
+
+class FlutterwavePaymentProvider:
+    name = "flutterwave"
+    currency = "NGN"
+
+    def __init__(self, secret_key: str, base_url: str = "https://api.flutterwave.com/v3",
+                 timeout: float = 20, transport: httpx.BaseTransport | None = None) -> None:
+        self._secret_key = secret_key
+        self._sandbox = secret_key.startswith("FLWSECK_TEST")
+        self._client = httpx.Client(base_url=base_url, timeout=timeout, transport=transport,
+                                    headers={"Authorization": f"Bearer {secret_key}"})
+
+    def _call(self, method: str, path: str, **kwargs) -> dict:
+        if not self._secret_key:
+            raise PaymentError("Flutterwave is not configured", retryable=False)
+        try:
+            response = self._client.request(method, path, **kwargs)
+        except httpx.HTTPError as exc:
+            raise PaymentError(f"Flutterwave unreachable: {type(exc).__name__}", retryable=True) from exc
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if response.status_code >= 500 or response.status_code == 429:
+            raise PaymentError(f"Flutterwave HTTP {response.status_code}", retryable=True,
+                               status_code=response.status_code)
+        if response.status_code >= 400 or body.get("status") != "success":
+            message = body.get("message") or f"Flutterwave HTTP {response.status_code}"
+            logger.warning("Flutterwave %s %s -> %s: %s", method, path, response.status_code, message)
+            raise PaymentError(message, retryable=False, status_code=response.status_code)
+        return body.get("data") or {}
+
+    def provision_virtual_account(self, request: VirtualAccountRequest) -> VirtualAccount:
+        narration = f"{request.first_name} {request.last_name}"
+        nin = SANDBOX_NIN if self._sandbox and len(request.nin) != 11 else request.nin
+        data = self._call("POST", "/virtual-account-numbers", json={
+            "email": request.email,
+            "is_permanent": True,
+            "nin": nin,
+            "tx_ref": request.reference,
+            "firstname": request.first_name,
+            "lastname": request.last_name,
+            "phonenumber": local_phone(request.phone),
+            "narration": narration,
+            "currency": request.currency,
+        })
+        if not data.get("account_number"):
+            raise PaymentError("Flutterwave returned no account number", retryable=False)
+        return VirtualAccount(account_number=str(data["account_number"]), account_name=narration,
+                              bank_name=data.get("bank_name") or "", reference=request.reference,
+                              order_ref=data.get("order_ref"))
+
+    def list_banks(self) -> list[Bank]:
+        data = self._call("GET", "/banks/NG")
+        banks = {str(b["code"]): Bank(code=str(b["code"]), name=str(b["name"]).strip())
+                 for b in data if b.get("code") and b.get("name")}
+        return sorted(banks.values(), key=lambda b: b.name.lower())
+
+    def resolve_account(self, bank_code: str, account_number: str) -> ResolvedAccount:
+        try:
+            data = self._call("POST", "/accounts/resolve",
+                              json={"account_number": account_number, "account_bank": bank_code})
+        except PaymentError as exc:
+            # The test-mode resolve endpoint is often down (503 "contact support"); keep sandbox flows usable.
+            if self._sandbox and exc.retryable:
+                logger.warning("Flutterwave sandbox resolve unavailable; using a placeholder name")
+                return ResolvedAccount(account_number, f"Sandbox Account {account_number[-4:]}", bank_code,
+                                       simulated=True)
+            raise
+        name = (data.get("account_name") or "").strip()
+        if not name:
+            raise PaymentError("Account could not be resolved", retryable=False)
+        return ResolvedAccount(str(data.get("account_number") or account_number), name, bank_code)
+
+    def verify_transaction(self, transaction_id: str) -> VerifiedCharge:
+        if not transaction_id.isdigit():
+            raise PaymentError("Invalid Flutterwave transaction id", retryable=False)
+        return charge_from(self._call("GET", f"/transactions/{transaction_id}/verify"))

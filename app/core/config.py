@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     flw_secret_key: str = ""
     flw_public_key: str = ""
     flw_webhook_hash: str = ""
+    flw_base_url: str = "https://api.flutterwave.com/v3"
 
     smile_id_partner_id: str = ""
     smile_id_api_key: str = ""
@@ -62,6 +63,11 @@ class Settings(BaseSettings):
         if not self.pii_secret:
             self.pii_secret = self.jwt_secret
         return self
+
+    @property
+    def simulated_payins_allowed(self) -> bool:
+        """Fake pay-ins only make sense against a test-mode provider account."""
+        return self.environment in {"development", "test"} or self.flw_secret_key.startswith("FLWSECK_TEST")
 
     @property
     def sqlalchemy_url(self) -> str:

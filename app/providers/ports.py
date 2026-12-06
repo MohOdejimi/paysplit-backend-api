@@ -60,3 +60,70 @@ class VerificationProvider(Protocol):
     def submit_biometric_kyc(self, submission: KycSubmission) -> KycJob: ...
 
     def get_result(self, job_id: str) -> KycResult: ...
+
+
+class PaymentError(Exception):
+    def __init__(self, message: str, retryable: bool, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+        self.status_code = status_code
+
+
+@dataclass(frozen=True)
+class VirtualAccountRequest:
+    reference: str
+    email: str
+    first_name: str
+    last_name: str
+    phone: str | None
+    nin: str
+    currency: str
+
+
+@dataclass(frozen=True)
+class VirtualAccount:
+    account_number: str
+    account_name: str
+    bank_name: str
+    reference: str
+    order_ref: str | None
+
+
+@dataclass(frozen=True)
+class VerifiedCharge:
+    transaction_id: str
+    status: str  # pending | succeeded | failed
+    amount: int  # minor units
+    currency: str
+    tx_ref: str | None
+    flw_ref: str | None
+    customer_email: str | None
+    payer_name: str | None
+    narration: str | None
+
+
+@dataclass(frozen=True)
+class Bank:
+    code: str
+    name: str
+
+
+@dataclass(frozen=True)
+class ResolvedAccount:
+    account_number: str
+    account_name: str
+    bank_code: str
+    simulated: bool = False  # test mode only: provider lookup was down, name is a placeholder
+
+
+class PaymentProvider(Protocol):
+    name: str
+    currency: str
+
+    def list_banks(self) -> list[Bank]: ...
+
+    def resolve_account(self, bank_code: str, account_number: str) -> ResolvedAccount: ...
+
+    def provision_virtual_account(self, request: VirtualAccountRequest) -> VirtualAccount: ...
+
+    def verify_transaction(self, transaction_id: str) -> VerifiedCharge: ...
