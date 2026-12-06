@@ -16,6 +16,7 @@ from app.db.models import (
     PayinSource,
     SalaryAccount,
     SalaryAccountStatus,
+    SplitExecution,
     User,
     WebhookEvent,
 )
@@ -113,6 +114,7 @@ def provision(db: Session, user: User, router: PaymentRouter, nin: str, client: 
 class PayinOutcome:
     status: str  # recorded | duplicate | unmatched | ignored
     payment: IncomingPayment | None = None
+    split: "SplitExecution | None" = None
 
 
 def store_event(db: Session, provider: str, key: str, event_type: str, payload: dict | None) -> WebhookEvent:
@@ -192,8 +194,18 @@ def record_payin(db: Session, provider: str, charge: VerifiedCharge, source: Pay
     audit(db, "payin.recorded", None, account.user_id, provider=provider, transaction_id=charge.transaction_id,
           amount=charge.amount, currency=charge.currency, source=source)
     db.commit()
-    # Phase 7 hooks the split run in here.
-    return PayinOutcome("recorded", payment)
+    return PayinOutcome("recorded", payment, _auto_split(db, payment))
+
+
+def _auto_split(db: Session, payment: IncomingPayment) -> "SplitExecution | None":
+    """The pay-in is already committed; if the split fails, the money waits in salary for a retry or run-now."""
+    from app.services import split_service
+    try:
+        return split_service.run_for_payment(db, payment)
+    except Exception:
+        db.rollback()
+        logger.exception("Automatic split failed for payment=%s", payment.id)
+        return None
 
 
 def handle_flutterwave_charge(db: Session, provider: PaymentProvider, event: FlutterwaveEvent,

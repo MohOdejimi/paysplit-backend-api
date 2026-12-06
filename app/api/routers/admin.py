@@ -60,4 +60,6 @@ def simulate_payin(body: SimulatePayinRequest, ctx: AdminCtx, db: DbSession, cli
         outcome=outcome.status,
         payment=IncomingPaymentResponse.of(outcome.payment) if outcome.payment else None,
         salary_balance=MoneyResponse.of(salary_service.balance(db, account)),
+        split_execution_id=outcome.split.id if outcome.split else None,
+        split_status=outcome.split.status if outcome.split else None,
     )

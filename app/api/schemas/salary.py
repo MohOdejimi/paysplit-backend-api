@@ -102,3 +102,5 @@ class SimulatePayinResponse(BaseModel):
     outcome: str
     payment: IncomingPaymentResponse | None
     salary_balance: MoneyResponse
+    split_execution_id: uuid.UUID | None = None
+    split_status: str | None = None

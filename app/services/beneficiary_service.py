@@ -131,7 +131,12 @@ def update(db: Session, user: User, router: PaymentRouter, beneficiary: Benefici
 
 
 def delete(db: Session, user: User, beneficiary: Beneficiary, client: ClientInfo) -> None:
-    # Phase 8: also refuse while a transfer to this beneficiary is in flight.
+    from app.db.models import Transfer
+    from app.db.models.transfer import IN_FLIGHT
+    if db.scalar(select(Transfer.id).where(Transfer.beneficiary_id == beneficiary.id,
+                                           Transfer.status.in_(IN_FLIGHT)).limit(1)):
+        raise AppError(409, "BENEFICIARY_TRANSFER_IN_FLIGHT",
+                       "A transfer to this beneficiary is still being processed.")
     if rule_id := linked_rule_id(db, "beneficiary", beneficiary.id):
         raise AppError(409, "BENEFICIARY_HAS_RULE", "Delete the split rule for this beneficiary first.",
                        {"rule_id": str(rule_id)})
