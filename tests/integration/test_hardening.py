@@ -113,6 +113,23 @@ def test_readiness(client, monkeypatch):
     assert client.get("/ready").json()["status"] == "degraded"
 
 
+def test_openapi_documents_errors_and_auth():
+    spec = app.openapi()
+    assert "ErrorResponse" in spec["components"]["schemas"]
+    assert {"HTTPBearer", "JobSecret"} <= set(spec["components"]["securitySchemes"])
+    login = spec["paths"]["/wallets"]["post"]["responses"]
+    assert login["401"]["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorResponse")
+    assert spec["paths"]["/internal/jobs/{name}"]["post"]["security"] == [{"JobSecret": []}]
+    assert {t["name"] for t in spec["tags"]} >= {op["tags"][0] for p in spec["paths"].values() for op in p.values()}
+
+
+def test_exported_openapi_is_current():
+    import pathlib
+
+    exported = json.loads((pathlib.Path(__file__).parents[2] / "openapi.json").read_text())
+    assert set(exported["paths"]) == set(app.openapi()["paths"]), "run python scripts/export_api_docs.py"
+
+
 def test_sentry_init_accepts_our_options():
     import sentry_sdk
 

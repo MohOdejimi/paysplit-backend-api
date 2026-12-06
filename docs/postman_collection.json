@@ -1,0 +1,2409 @@
+{
+  "info": {
+    "name": "PaySplit API",
+    "description": "Generated from openapi.json by scripts/export_api_docs.py. Login requests store tokens in collection variables automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://paysplit-api-8vyu.onrender.com"
+    },
+    {
+      "key": "email",
+      "value": "ada@example.com"
+    },
+    {
+      "key": "password",
+      "value": "Str0ng-Passw0rd!"
+    },
+    {
+      "key": "admin_email",
+      "value": ""
+    },
+    {
+      "key": "admin_password",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "job_secret",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "wallet_id",
+      "value": ""
+    },
+    {
+      "key": "beneficiary_id",
+      "value": ""
+    },
+    {
+      "key": "rule_id",
+      "value": ""
+    },
+    {
+      "key": "split_id",
+      "value": ""
+    },
+    {
+      "key": "transaction_id",
+      "value": ""
+    },
+    {
+      "key": "transfer_id",
+      "value": ""
+    },
+    {
+      "key": "payment_id",
+      "value": ""
+    },
+    {
+      "key": "notification_id",
+      "value": ""
+    },
+    {
+      "key": "issue_id",
+      "value": ""
+    },
+    {
+      "key": "name",
+      "value": ""
+    },
+    {
+      "key": "nin",
+      "value": ""
+    },
+    {
+      "key": "first_name",
+      "value": ""
+    },
+    {
+      "key": "last_name",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "Password Policy",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/auth/password-policy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password-policy"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ada\",\n  \"last_name\": \"Lovelace\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"confirm_password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/verify-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend Verification",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/verify-email/resend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email",
+                "resend"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.access_token) {",
+                  "  pm.collectionVariables.set(pm.info.requestName.startsWith('Admin') ? 'admin_token' : 'access_token', body.access_token);",
+                  "  if (body.refresh_token) pm.collectionVariables.set('refresh_token', body.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.access_token) {",
+                  "  pm.collectionVariables.set(pm.info.requestName.startsWith('Admin') ? 'admin_token' : 'access_token', body.access_token);",
+                  "  if (body.refresh_token) pm.collectionVariables.set('refresh_token', body.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Logout All",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/logout-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout-all"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/password/forgot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password",
+                "forgot"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/password/reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password",
+                "reset"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\",\n  \"code\": \"string\",\n  \"new_password\": \"string\",\n  \"confirm_new_password\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/auth/password/change",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password",
+                "change"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"string\",\n  \"new_password\": \"string\",\n  \"confirm_new_password\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "me",
+      "item": [
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/me/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "profile"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"country\": \"string\",\n  \"phone\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Onboarding",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/me/onboarding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "onboarding"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Set Salary Date",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/me/salary-date",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "salary-date"
+              ]
+            },
+            "header": [],
+            "description": "Informational only: the expected date never triggers a split, a confirmed pay-in does.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"day\": 25,\n  \"timezone\": \"Africa/Lagos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Next Salary Date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/me/salary-date/next",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "salary-date",
+                "next"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Export My Data",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/me/export",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "export"
+              ]
+            },
+            "header": [],
+            "description": "Download everything PaySplit stores about you as JSON (secrets such as password hashes are left out)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "kyc",
+      "item": [
+        {
+          "name": "Submit Identity",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/kyc/identity",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kyc",
+                "identity"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_type\": \"NIN\",\n  \"id_number\": \"{{nin}}\",\n  \"first_name\": \"{{first_name}}\",\n  \"last_name\": \"{{last_name}}\",\n  \"date_of_birth\": \"1990-01-01\",\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Submit Liveness",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/kyc/liveness",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kyc",
+                "liveness"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selfie_image\": \"string\",\n  \"liveness_images\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Liveness",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/kyc/liveness/upload",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kyc",
+                "liveness",
+                "upload"
+              ]
+            },
+            "header": [],
+            "description": "Same as POST /kyc/liveness, with the images as file uploads instead of base64."
+          }
+        },
+        {
+          "name": "Get Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/kyc/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kyc",
+                "status"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "salary account",
+      "item": [
+        {
+          "name": "Get Salary Account",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/salary-account",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "salary-account"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Create Salary Account",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/salary-account",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "salary-account"
+              ]
+            },
+            "header": [],
+            "description": "Issues the user's virtual account. Returns the existing one (200) if it is already active.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nin\": \"{{nin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Payments",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/salary-account/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "salary-account",
+                "payments"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "wallets",
+      "item": [
+        {
+          "name": "Create Wallet",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/wallets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Savings\",\n  \"category\": \"savings\",\n  \"target_amount\": 100000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Wallets",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/wallets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Wallet",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Update Wallet",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Wallet",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Wallet Transactions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}",
+                "transactions"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Move To Salary",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}/move-to-salary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}",
+                "move-to-salary"
+              ]
+            },
+            "header": [],
+            "description": "Moves money from the wallet back to the salary balance. Reusing idempotency_key replays the same move.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0,\n  \"idempotency_key\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wallet Rule",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/wallets/{{wallet_id}}/rule",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "wallets",
+                "{{wallet_id}}",
+                "rule"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "beneficiaries",
+      "item": [
+        {
+          "name": "List Banks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/banks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "banks"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Resolve Account",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries/resolve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries",
+                "resolve"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bank_code\": \"044\",\n  \"account_number\": \"0690000032\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Beneficiary",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bank_code\": \"044\",\n  \"account_number\": \"0690000032\",\n  \"nickname\": \"Mum\",\n  \"category\": \"family\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Beneficiaries",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Beneficiary",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries/{{beneficiary_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries",
+                "{{beneficiary_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Update Beneficiary",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries/{{beneficiary_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries",
+                "{{beneficiary_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Beneficiary",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries/{{beneficiary_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries",
+                "{{beneficiary_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Beneficiary Rule",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/beneficiaries/{{beneficiary_id}}/rule",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "beneficiaries",
+                "{{beneficiary_id}}",
+                "rule"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "split rules",
+      "item": [
+        {
+          "name": "Create Rule",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/split-rules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules"
+              ]
+            },
+            "header": [],
+            "description": "Creates a draft rule (or an active one with `activate: true`). One rule per wallet/beneficiary.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"10% savings\",\n  \"destination_type\": \"wallet\",\n  \"destination_id\": \"{{wallet_id}}\",\n  \"method\": \"percentage\",\n  \"percentage_bps\": 1000,\n  \"priority\": 1,\n  \"activate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Rules",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/split-rules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/split-rules/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "preview"
+              ]
+            },
+            "header": [],
+            "description": "Dry run of the split engine over your active rules. Nothing moves."
+          }
+        },
+        {
+          "name": "Get Rule",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Update Rule",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Rule",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Activate Rule",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}/activate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}",
+                "activate"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Pause Rule",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}/pause",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}",
+                "pause"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Resume Rule",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/split-rules/{{rule_id}}/resume",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "split-rules",
+                "{{rule_id}}",
+                "resume"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "splits",
+      "item": [
+        {
+          "name": "Run Now Preview",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/splits/run-now/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "splits",
+                "run-now",
+                "preview"
+              ]
+            },
+            "header": [],
+            "description": "What run-now would do with your unallocated salary right now. Nothing moves."
+          }
+        },
+        {
+          "name": "Run Now",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/splits/run-now",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "splits",
+                "run-now"
+              ]
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "description": "Runs your active rules over unallocated salary. Repeating a key returns the original run with 200."
+          }
+        },
+        {
+          "name": "List Splits",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/splits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "splits"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Split",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/splits/{{split_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "splits",
+                "{{split_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "transfers",
+      "item": [
+        {
+          "name": "List Transfers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/transfers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Transfer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/transfers/{{transfer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers",
+                "{{transfer_id}}"
+              ]
+            },
+            "header": [],
+            "description": "A payout to a beneficiary, with every provider attempt."
+          }
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "header": [],
+            "description": "Everything the home screen needs in one call. Period totals cover the current month in your timezone."
+          }
+        }
+      ]
+    },
+    {
+      "name": "transactions",
+      "item": [
+        {
+          "name": "List Transactions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            },
+            "header": [],
+            "description": "Newest first. Dates are inclusive days in your timezone. Pass `next_cursor` back as `cursor` for more."
+          }
+        },
+        {
+          "name": "Get Transaction",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/transactions/{{transaction_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "{{transaction_id}}"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Receipt",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/transactions/{{transaction_id}}/receipt",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "{{transaction_id}}",
+                "receipt"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Statement",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/statements",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "statements"
+              ]
+            },
+            "header": [],
+            "description": "Salary account and each wallet over the range (default: this month so far, in your timezone).\nFor every section, opening + credits - debits = closing."
+          }
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/notifications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Mark Read",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/notifications/{{notification_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notification_id}}",
+                "read"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Mark All Read",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/notifications/read-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Preferences",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/me/notification-preferences",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "notification-preferences"
+              ]
+            },
+            "header": [],
+            "description": ""
+          }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/me/notification-preferences",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "notification-preferences"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "login"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.access_token) {",
+                  "  pm.collectionVariables.set(pm.info.requestName.startsWith('Admin') ? 'admin_token' : 'access_token', body.access_token);",
+                  "  if (body.refresh_token) pm.collectionVariables.set('refresh_token', body.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Forgot Password",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/auth/password/forgot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "password",
+                "forgot"
+              ]
+            },
+            "header": [],
+            "description": "Same flow as /auth/password/forgot, but only admin accounts get a code.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Reset Password",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/auth/password/reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "password",
+                "reset"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\",\n  \"code\": \"string\",\n  \"new_password\": \"string\",\n  \"confirm_new_password\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Me",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "me"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Admin Me",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/admin/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "me"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/overview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "overview"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "header": [],
+            "description": "Customers (not admins), newest first, with whether each can receive a pay-in and why not.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Salary Transactions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/salary-transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "salary-transactions"
+              ]
+            },
+            "header": [],
+            "description": "Confirmed salary pay-ins across all users. Dates are inclusive days in Africa/Lagos.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Payin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/payins",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payins"
+              ]
+            },
+            "header": [],
+            "description": "Test mode only. Credits an eligible user's salary account with a synthetic `charge.completed`, sent through\nthe same pipeline as a real Flutterwave webhook (event store, dedupe, ledger, automatic split, transfers).\nFlutterwave's sandbox has no way to fund a virtual account, so only the provider's verify call is skipped.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"amount\": 60000000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Payins",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/payins",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payins"
+              ]
+            },
+            "header": [],
+            "description": "Pay-ins created by admins (simulated).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Payin",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/payins/{{payment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payins",
+                "{{payment_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ledger Integrity",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/ledger/integrity",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ledger",
+                "integrity"
+              ]
+            },
+            "header": [],
+            "description": "Cached balances vs SUM(postings), per-entry balance, and per-currency zero-sum.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Simulate Payin",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/payins/simulate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payins",
+                "simulate"
+              ]
+            },
+            "header": [],
+            "description": "Test mode only: credits a salary account through the same pipeline as a verified charge.completed.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"string\",\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Process Transfers",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/transfers/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "transfers",
+                "process"
+              ]
+            },
+            "header": [],
+            "description": "Sends pending transfers and retries the ones whose backoff has passed.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Transfer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/transfers/{{transfer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "transfers",
+                "{{transfer_id}}"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Simulate Transfer",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/transfers/{{transfer_id}}/simulate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "transfers",
+                "{{transfer_id}}",
+                "simulate"
+              ]
+            },
+            "header": [],
+            "description": "Test mode only: settles, fails or reverses a transfer as if the provider's webhook had arrived.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"success\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Run Reconciliation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/reconciliation/run",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation",
+                "run"
+              ]
+            },
+            "header": [],
+            "description": "Checks stale and recently finished transfers and today's pay-ins against the provider.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reconciliation Issues",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/reconciliation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resolve Issue",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/reconciliation/{{issue_id}}/resolve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "reconciliation",
+                "{{issue_id}}",
+                "resolve"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Run Job",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/admin/jobs/{{name}}/run",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "jobs",
+                "{{name}}",
+                "run"
+              ]
+            },
+            "header": [],
+            "description": "Runs a scheduled job now, outside the cron's period. Per-user emails still go out only once.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Job Runs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/admin/jobs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "jobs"
+              ]
+            },
+            "header": [],
+            "description": "Recent runs of the scheduled jobs, newest first.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "webhooks",
+      "item": [
+        {
+          "name": "Flutterwave Webhook",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/webhooks/flutterwave",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "flutterwave"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Smileid Webhook",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/webhooks/smileid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "smileid"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "internal",
+      "item": [
+        {
+          "name": "Run Job",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/internal/jobs/{{name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "jobs",
+                "{{name}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Job-Secret",
+                "value": "{{job_secret}}"
+              }
+            ],
+            "description": "Called by the external cron. Safe to repeat: a second call in the same period returns `already_ran`.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "header": [],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ready"
+              ]
+            },
+            "header": [],
+            "description": "503 when the database is down. Provider reachability is reported but doesn't fail readiness.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

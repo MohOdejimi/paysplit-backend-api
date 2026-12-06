@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.openapi import install as install_openapi
 from app.db.session import engine
 
 configure_logging(settings.log_level, settings.json_logs)
@@ -50,7 +51,7 @@ if settings.sentry_dsn:
 
 logger = logging.getLogger("paysplit")
 
-app = FastAPI(title=settings.app_name, version="0.1.0")
+app = FastAPI(title=settings.app_name, version="1.0.0")
 register_error_handlers(app)
 if settings.cors_origin_list:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False,
@@ -75,6 +76,7 @@ app.include_router(admin.router)
 app.include_router(webhooks.router)
 app.include_router(jobs.router)
 
+install_openapi(app)
 
 @app.get("/health", tags=["health"])
 def health() -> dict:

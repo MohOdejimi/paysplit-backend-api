@@ -6,15 +6,16 @@ PaySplit is built to the brief's constraints: free tiers only, real provider san
 
 | Concern | Choice | Main reason | Alternatives considered |
 |---|---|---|---|
-| Language / framework | Python 3.12 + FastAPI | Typed request/response models, async I/O for provider calls, OpenAPI spec generated from code | Django REST Framework, Node/NestJS |
+| Language / framework | Python 3.14 + FastAPI | Typed request/response models, async I/O for provider calls, OpenAPI spec generated from code | Django REST Framework, Node/NestJS |
 | ORM / migrations | SQLAlchemy 2.0 + Alembic | Explicit transactions and row locks needed for the ledger and split execution | Django ORM, raw SQL |
 | Database | PostgreSQL on Supabase (free tier) | ACID transactions, unique constraints for idempotency, `SELECT … FOR UPDATE`; existing account | Neon, Railway Postgres |
 | Payments (salary account, pay-ins, payouts) | Flutterwave (test mode) | Only tested provider whose sandbox allowed both virtual accounts and payouts on this account | Paystack (blocked, see below), Korapay (signup under review) |
 | Identity / KYC | Smile ID (sandbox) | Nigerian BVN/NIN lookup + selfie match + liveness in one Biometric KYC job, signed webhooks, deterministic test identities | Dojah (signup failed), Prembly |
-| Transactional email | Mailjet Send API v3.1 (free tier, pending business review); Gmail API over HTTPS in the meantime; generic SMTP adapter for local/paid hosts | Sends to any recipient from a validated single sender without owning a domain | Brevo (account suspended, see below), Resend (without a verified domain it only sends to the account owner), Mailgun and Amazon SES (sandbox only reaches pre-approved recipients) |
+| Transactional email | Gmail API over HTTPS (in use); Mailjet Send API v3.1 once its business review clears; generic SMTP adapter for local/paid hosts | Sends to any recipient from a validated single sender without owning a domain | Brevo (account suspended, see below), Resend (without a verified domain it only sends to the account owner), Mailgun and Amazon SES (sandbox only reaches pre-approved recipients) |
 | Hosting | Render (free web service) | Git-push deploys, HTTPS, env-var secrets, published outbound IPs (needed for Flutterwave IP whitelisting) | Railway, Fly.io |
-| Scheduler | External cron (cron-job.org / GitHub Actions) calling protected `/jobs/*` endpoints | Render free tier sleeps and has no free cron; jobs are idempotent HTTP calls | Render Cron (paid), APScheduler in-process (lost when instance sleeps) |
-| Error monitoring | Sentry (free tier) | Exception tracking with request context; PII scrubbing | Logs only |
+| Scheduler | External cron (GitHub Actions every 5 min; cron-job.org for 1-min runs) calling `POST /internal/jobs/{name}` with `X-Job-Secret` | Render free tier sleeps and has no free cron; jobs are idempotent HTTP calls | Render Cron (paid), APScheduler in-process (lost when instance sleeps) |
+| Error monitoring | Sentry (free tier) + JSON logs with request ids | Exception tracking with `send_default_pii=False`; logs redact emails, ID/account numbers and tokens | Logs only, Better Stack |
+| PDFs | ReportLab | Pure Python (no system libraries on Render), receipts and statements generated on request | WeasyPrint (needs Pango/Cairo), wkhtmltopdf |
 | Auth | Own implementation: Argon2 password hashing, short-lived JWT access tokens, rotating hashed refresh tokens, email verification codes by email | Full control over sessions, revocation, rate limiting and audit logs, and over the separation between authentication and KYC | Supabase Auth, Auth0 |
 | Testing | pytest | Unit tests for the pure split engine and ledger invariants; integration tests for auth, authorisation/IDOR, webhooks and idempotency | — |
 
@@ -76,6 +77,21 @@ Mailjet then held the account for business review (ticket 4368338), and Gmail SM
 - Money is stored as integer kobo with an explicit currency, and there is no floating-point arithmetic anywhere.
 - Every money movement is a double-entry journal entry whose postings sum to zero. Balances are derived from postings, and entries are never updated, only reversed.
 - Supabase is used purely as managed Postgres through its connection pooler. Supabase Auth, its auto-generated APIs and storage are not used.
+
+## Scheduler: why an external cron
+
+Render's free web service sleeps after 15 minutes without traffic and has no free cron jobs. An in-process scheduler
+(APScheduler, Celery beat) would stop whenever the instance sleeps, so scheduled work would silently not happen.
+Instead each job is a protected, idempotent HTTP endpoint. A GitHub Actions workflow wakes the service through
+`/health` and calls every job; `job_runs` (unique on job, period and subject) makes repeated or overlapping calls
+harmless, so any number of cron providers can call the same URLs.
+
+## Observability
+
+Every request gets an `X-Request-ID` (or keeps a valid one sent by the client), which appears on every JSON log
+line and in 500 responses. Logs redact emails, 10–11 digit numbers, JWTs and Flutterwave keys before they are
+written. Sentry receives unhandled exceptions without request bodies or user PII. `/health` is liveness;
+`/ready` checks the database (503 when down) and reports whether Flutterwave and Smile ID are reachable.
 
 ## Known limitations
 
