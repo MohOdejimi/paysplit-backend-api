@@ -14,11 +14,13 @@ from typing import Any
 
 import httpx
 
-from app.domain.money import CurrencyError, to_minor
+from app.domain.money import CurrencyError, Money, to_major, to_minor
 from app.providers.ports import (
     Bank,
     PaymentError,
+    ProviderTransfer,
     ResolvedAccount,
+    TransferRequest,
     VerifiedCharge,
     VirtualAccount,
     VirtualAccountRequest,
@@ -131,6 +133,42 @@ def charge_from(data: dict) -> VerifiedCharge:
     )
 
 
+# Test-mode reference suffixes that make Flutterwave's sandbox settle a transfer as successful or failed.
+TEST_SUCCESS_SUFFIX = "_PMCKDU_1"
+TEST_FAILURE_SUFFIX = "_PMCK_ST_FDU_1"
+
+_TRANSFER_STATUS = {
+    "successful": "succeeded",
+    "success": "succeeded",
+    "completed": "succeeded",
+    "failed": "failed",
+    "cancelled": "failed",
+    "reversed": "reversed",
+}
+
+
+def transfer_status(raw: str | None) -> str:
+    """NEW and PENDING (and anything unknown) stay pending; only explicit outcomes are final."""
+    return _TRANSFER_STATUS.get((raw or "").lower(), "pending")
+
+
+def transfer_from(data: dict) -> ProviderTransfer:
+    currency = (data.get("currency") or "").upper() or None
+    try:
+        amount = to_minor(data.get("amount"), currency) if currency and data.get("amount") is not None else None
+    except CurrencyError:
+        amount = None
+    return ProviderTransfer(
+        transfer_id=str(data.get("id")),
+        reference=data.get("reference") or "",
+        status=transfer_status(data.get("status")),
+        raw_status=data.get("status"),
+        amount=amount,
+        currency=currency,
+        message=data.get("complete_message") or None,
+    )
+
+
 def local_phone(phone: str | None) -> str | None:
     return "0" + phone[4:] if phone and phone.startswith("+234") else phone
 
@@ -216,3 +254,33 @@ class FlutterwavePaymentProvider:
         if not transaction_id.isdigit():
             raise PaymentError("Invalid Flutterwave transaction id", retryable=False)
         return charge_from(self._call("GET", f"/transactions/{transaction_id}/verify"))
+
+    def initiate_transfer(self, request: TransferRequest) -> ProviderTransfer:
+        """The reference is the idempotency key: Flutterwave refuses a second payout with the same one."""
+        try:
+            data = self._call("POST", "/transfers", json={
+                "account_bank": request.bank_code,
+                "account_number": request.account_number,
+                "amount": float(to_major(Money(request.amount, request.currency))),
+                "currency": request.currency,
+                "debit_currency": request.currency,
+                "narration": request.narration or "PaySplit transfer",
+                "reference": request.reference,
+                "beneficiary_name": request.account_name,
+            })
+        except PaymentError as exc:
+            if "already exists" not in str(exc).lower():
+                raise
+            existing = self.find_transfer(request.reference)
+            if existing is None:
+                raise PaymentError("Duplicate reference but transfer not found yet", retryable=True) from exc
+            return existing
+        return transfer_from(data)
+
+    def get_transfer(self, transfer_id: str) -> ProviderTransfer:
+        return transfer_from(self._call("GET", f"/transfers/{transfer_id}"))
+
+    def find_transfer(self, reference: str) -> ProviderTransfer | None:
+        rows = self._call("GET", "/transfers", params={"reference": reference})
+        match = next((r for r in rows or [] if isinstance(r, dict) and r.get("reference") == reference), None)
+        return transfer_from(match) if match else None

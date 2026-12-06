@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routers import admin, auth, beneficiaries, kyc, me, rules, salary_account, splits, wallets, webhooks
+from app.api.routers import admin, auth, beneficiaries, kyc, me, rules, salary_account, splits, transfers, wallets, webhooks
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.db.session import engine
@@ -29,6 +29,7 @@ app.include_router(wallets.router)
 app.include_router(beneficiaries.router)
 app.include_router(rules.router)
 app.include_router(splits.router)
+app.include_router(transfers.router)
 app.include_router(admin.router)
 app.include_router(webhooks.router)
 

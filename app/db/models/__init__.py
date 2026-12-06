@@ -9,7 +9,8 @@ from app.db.models.session import AuthSession
 from app.db.models.user import User, UserRole, UserStatus
 from app.db.models.split_rule import DestinationType, RuleStatus, SplitRule
 from app.db.models.split_run import ExecutionStatus, ItemStatus, SplitExecution, SplitExecutionItem, SplitTrigger
-from app.db.models.transfer import Transfer, TransferStatus
+from app.db.models.reconciliation import ReconciliationIssue
+from app.db.models.transfer import Transfer, TransferAttempt, TransferStatus
 from app.db.models.wallet import Wallet, WalletCategory
 from app.db.models.webhook_event import WebhookEvent
 
@@ -19,7 +20,9 @@ __all__ = [
     "SplitExecution",
     "SplitExecutionItem",
     "SplitTrigger",
+    "ReconciliationIssue",
     "Transfer",
+    "TransferAttempt",
     "TransferStatus",
     "DestinationType",
     "RuleStatus",

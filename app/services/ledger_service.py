@@ -200,6 +200,14 @@ def release_transfer(db: Session, user_id: uuid.UUID, money: Money, reference: s
                       lines=transfer(source.id, target.id, money))
 
 
+def refund_transfer(db: Session, user_id: uuid.UUID, money: Money, reference: str) -> JournalEntry:
+    """A settled payout came back (provider reversal): external world -> salary."""
+    source = system_account(db, AccountType.EXTERNAL_WORLD, money.currency)
+    target = salary_account(db, user_id, money.currency)
+    return post_entry(db, reference=reference, type=EntryType.TRANSFER_REVERSAL,
+                      lines=transfer(source.id, target.id, money), description="Transfer reversed by provider")
+
+
 # ---- balances & integrity ---------------------------------------------------------------------
 
 def balance(db: Session, account: LedgerAccount) -> Money:

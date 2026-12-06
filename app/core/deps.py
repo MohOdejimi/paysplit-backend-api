@@ -7,7 +7,7 @@ import jwt
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
 from app.core.security import decode_access_token
@@ -29,6 +29,11 @@ def get_db() -> Iterator[Session]:
 
 
 _email_provider: EmailProvider | None = None
+
+
+def get_session_factory() -> sessionmaker:
+    """For background work that outlives the request's session."""
+    return SessionLocal
 
 
 def get_email_provider() -> EmailProvider:
@@ -62,6 +67,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 Email = Annotated[EmailProvider, Depends(get_email_provider)]
 Verifier = Annotated[VerificationRouter, Depends(get_verification_router)]
 Payments = Annotated[PaymentRouter, Depends(get_payment_router)]
+SessionFactory = Annotated[sessionmaker, Depends(get_session_factory)]
 
 
 @dataclass(frozen=True)

@@ -196,3 +196,67 @@ def test_sandbox_resolve_outage_falls_back_only_in_test_mode():
     live = FlutterwavePaymentProvider("FLWSECK-live", "https://flw.test/v3", transport=httpx.MockTransport(down))
     with pytest.raises(PaymentError):
         live.resolve_account("044", "0690000032")
+
+
+def _transfer_request():
+    from app.providers.ports import TransferRequest
+    return TransferRequest(reference="ps_abc_PMCKDU_1", amount=5_000_000, currency="NGN", bank_code="044",
+                           account_number="0690000040", account_name="Alexis Sanchez", narration="PaySplit: Pastor")
+
+
+def _flw_transfer(status="NEW", **overrides):
+    return {"id": 2262049, "reference": "ps_abc_PMCKDU_1", "amount": 50000, "currency": "NGN", "status": status,
+            "complete_message": "", **overrides}
+
+
+def test_transfer_status_mapping():
+    from app.providers.flutterwave import transfer_status
+    assert [transfer_status(s) for s in ("NEW", "PENDING", "SUCCESSFUL", "FAILED", "REVERSED", None)] == [
+        "pending", "pending", "succeeded", "failed", "reversed", "pending"]
+
+
+def test_adapter_initiates_transfer_in_major_units():
+    import httpx
+
+    def handler(request):
+        assert request.method == "POST" and request.url.path == "/v3/transfers"
+        body = json.loads(request.content)
+        assert body["amount"] == 50000 and body["reference"] == "ps_abc_PMCKDU_1" and body["account_bank"] == "044"
+        return httpx.Response(200, json={"status": "success", "data": _flw_transfer()})
+
+    t = _provider(handler).initiate_transfer(_transfer_request())
+    assert (t.transfer_id, t.status, t.raw_status, t.amount) == ("2262049", "pending", "NEW", 5_000_000)
+
+
+def test_duplicate_reference_returns_the_existing_transfer():
+    import httpx
+
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(400, json={"status": "error", "message": "Payout with this ref already exists"})
+        assert request.url.params["reference"] == "ps_abc_PMCKDU_1"
+        return httpx.Response(200, json={"status": "success", "data": [_flw_transfer("SUCCESSFUL")]})
+
+    t = _provider(handler).initiate_transfer(_transfer_request())
+    assert (t.transfer_id, t.status) == ("2262049", "succeeded")
+
+
+def test_get_and_find_transfer():
+    import httpx
+    import pytest
+
+    from app.providers.ports import PaymentError
+
+    def handler(request):
+        if request.url.path == "/v3/transfers/2262049":
+            return httpx.Response(200, json={"status": "success", "data": _flw_transfer("FAILED")})
+        if request.url.path == "/v3/transfers":
+            return httpx.Response(200, json={"status": "success", "data": []})
+        return httpx.Response(404, json={"status": "error", "message": "Transfer not found"})
+
+    provider = _provider(handler)
+    assert provider.get_transfer("2262049").status == "failed"
+    assert provider.find_transfer("ps_missing") is None
+    with pytest.raises(PaymentError) as exc:
+        provider.get_transfer("1")
+    assert exc.value.status_code == 404 and not exc.value.retryable

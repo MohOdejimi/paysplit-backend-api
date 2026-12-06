@@ -5,10 +5,10 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from app.api.routers.auth import _send
 from app.core.config import settings
-from app.core.deps import DbSession, Email, Payments, Verifier
+from app.core.deps import DbSession, Email, Payments, SessionFactory, Verifier
 from app.providers import flutterwave, smileid
 from app.providers.ports import PaymentError
-from app.services import kyc_service, salary_service
+from app.services import kyc_service, salary_service, transfer_service
 from app.services.auth_service import Outbox
 
 logger = logging.getLogger("paysplit.webhooks")
@@ -17,7 +17,8 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 
 @router.post("/flutterwave")
-async def flutterwave_webhook(request: Request, db: DbSession, payments: Payments) -> Response:
+async def flutterwave_webhook(request: Request, db: DbSession, payments: Payments, background: BackgroundTasks,
+                              factory: SessionFactory) -> Response:
     if not flutterwave.verify_webhook(request.headers.get("verif-hash"), settings.flw_webhook_hash):
         logger.warning("Flutterwave webhook rejected: bad or missing verif-hash")
         return Response(status_code=401)
@@ -43,13 +44,20 @@ async def flutterwave_webhook(request: Request, db: DbSession, payments: Payment
             logger.warning("Flutterwave charge %s not processed: %s", event.provider_id, exc)
             return Response(status_code=503 if exc.retryable else 200)
         logger.info("Flutterwave charge %s -> %s", event.provider_id, outcome.status)
+        transfer_service.schedule(background, factory, payments, outcome.split)
         return Response(status_code=200)
 
-    # Transfer events are stored for the Phase 8 transfer state machine.
-    if event.provider_id:
-        salary_service.store_event(db, provider.name, f"{event.kind}:{event.provider_id}:{event.raw_status}",
-                                   (event.event or event.kind)[:64], payload)
-    logger.info("Flutterwave %s event stored id=%s status=%s", event.kind, event.provider_id, event.status)
+    if event.kind == "transfer":
+        try:
+            result = transfer_service.handle_webhook(db, provider, event, payload)
+        except PaymentError as exc:
+            db.rollback()
+            logger.warning("Flutterwave transfer %s not processed: %s", event.provider_id, exc)
+            return Response(status_code=503 if exc.retryable else 200)
+        logger.info("Flutterwave transfer %s (%s) -> %s", event.provider_id, event.raw_status, result)
+        return Response(status_code=200)
+
+    logger.info("Flutterwave %s event ignored id=%s", event.kind, event.provider_id)
     return Response(status_code=200)
 
 

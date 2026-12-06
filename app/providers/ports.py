@@ -116,6 +116,28 @@ class ResolvedAccount:
     simulated: bool = False  # test mode only: provider lookup was down, name is a placeholder
 
 
+@dataclass(frozen=True)
+class TransferRequest:
+    reference: str
+    amount: int  # minor units
+    currency: str
+    bank_code: str
+    account_number: str
+    account_name: str
+    narration: str | None
+
+
+@dataclass(frozen=True)
+class ProviderTransfer:
+    transfer_id: str
+    reference: str
+    status: str  # pending | succeeded | failed | reversed
+    raw_status: str | None
+    amount: int | None  # minor units
+    currency: str | None
+    message: str | None
+
+
 class PaymentProvider(Protocol):
     name: str
     currency: str
@@ -127,3 +149,9 @@ class PaymentProvider(Protocol):
     def provision_virtual_account(self, request: VirtualAccountRequest) -> VirtualAccount: ...
 
     def verify_transaction(self, transaction_id: str) -> VerifiedCharge: ...
+
+    def initiate_transfer(self, request: TransferRequest) -> ProviderTransfer: ...
+
+    def get_transfer(self, transfer_id: str) -> ProviderTransfer: ...
+
+    def find_transfer(self, reference: str) -> ProviderTransfer | None: ...

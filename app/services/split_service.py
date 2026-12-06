@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import settings
 from app.core.errors import AppError
 from app.db.base import utcnow
 from app.db.models import (
@@ -27,6 +28,7 @@ from app.db.models import (
 )
 from app.domain import split_engine
 from app.domain.money import Money
+from app.providers import flutterwave
 from app.services import ledger_service, rule_service
 from app.services.auth_service import audit
 
@@ -34,6 +36,15 @@ logger = logging.getLogger("paysplit.splits")
 
 DEFAULT_CURRENCY = "NGN"
 DESTINATION_UNAVAILABLE = "destination_unavailable"
+
+
+def new_transfer_reference() -> str:
+    """ps_<uuid>, sent unchanged on every retry. In test mode the suffix picks the sandbox outcome."""
+    reference = f"ps_{uuid.uuid4().hex}"
+    if settings.flw_test_mode:
+        failed = settings.flw_test_transfer_outcome == "failed"
+        reference += flutterwave.TEST_FAILURE_SUFFIX if failed else flutterwave.TEST_SUCCESS_SUFFIX
+    return reference
 
 
 def pay_cycle(user: User, at: datetime) -> str:
@@ -121,7 +132,7 @@ def _apply(db: Session, user: User, execution: SplitExecution, rules: list[Split
             item.status = ItemStatus.SUCCESS
         else:
             entry = ledger_service.reserve_transfer(db, user.id, money, reference, execution.id)
-            db.add(Transfer(reference=f"ps_{uuid.uuid4().hex}", user_id=user.id, split_execution_item_id=item.id,
+            db.add(Transfer(reference=new_transfer_reference(), user_id=user.id, split_execution_item_id=item.id,
                             beneficiary_id=destination.id, amount=money.amount, currency=money.currency,
                             bank_code=destination.bank_code, account_number=destination.account_number,
                             account_name=destination.account_name, narration=f"PaySplit: {rule.name}"[:100],

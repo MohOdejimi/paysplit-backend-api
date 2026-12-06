@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     flw_public_key: str = ""
     flw_webhook_hash: str = ""
     flw_base_url: str = "https://api.flutterwave.com/v3"
+    # Test mode only: which sandbox outcome new transfer references ask for (success | failed).
+    flw_test_transfer_outcome: str = "success"
 
     smile_id_partner_id: str = ""
     smile_id_api_key: str = ""
@@ -68,6 +70,10 @@ class Settings(BaseSettings):
     def simulated_payins_allowed(self) -> bool:
         """Fake pay-ins only make sense against a test-mode provider account."""
         return self.environment in {"development", "test"} or self.flw_secret_key.startswith("FLWSECK_TEST")
+
+    @property
+    def flw_test_mode(self) -> bool:
+        return self.flw_secret_key.startswith("FLWSECK_TEST")
 
     @property
     def sqlalchemy_url(self) -> str:

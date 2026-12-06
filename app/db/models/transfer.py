@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, ForeignKey, Integer, String, Uuid
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, UTCDateTime, utcnow
@@ -18,6 +18,7 @@ class TransferStatus(StrEnum):
 
 
 IN_FLIGHT = frozenset({TransferStatus.PENDING, TransferStatus.PROCESSING, TransferStatus.RETRYING})
+FINAL = frozenset({TransferStatus.SUCCESS, TransferStatus.FAILED, TransferStatus.REVERSED})
 
 
 class Transfer(Base):
@@ -42,11 +43,35 @@ class Transfer(Base):
     status: Mapped[str] = mapped_column(String(20), default=TransferStatus.PENDING, index=True)
     provider: Mapped[str | None] = mapped_column(String(20))
     provider_transfer_id: Mapped[str | None] = mapped_column(String(64))
+    provider_status: Mapped[str | None] = mapped_column(String(30))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
     last_error: Mapped[str | None] = mapped_column(String(255))
     reserve_entry_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("journal_entries.id", ondelete="RESTRICT"))
+    # payable -> external on success; the return entry is the release (failed) or refund (reversed after success).
+    settle_entry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("journal_entries.id", ondelete="RESTRICT"))
+    return_entry_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("journal_entries.id", ondelete="RESTRICT"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     item = relationship("SplitExecutionItem", back_populates="transfer")
+    attempt_log: Mapped[list["TransferAttempt"]] = relationship(
+        back_populates="transfer", order_by="TransferAttempt.created_at", cascade="all, delete-orphan")
+
+
+class TransferAttempt(Base):
+    """Every provider interaction for a transfer: initiate, lookup, webhook, reconcile or simulate."""
+
+    __tablename__ = "transfer_attempts"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    transfer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("transfers.id", ondelete="CASCADE"), index=True)
+    action: Mapped[str] = mapped_column(String(20))
+    outcome: Mapped[str] = mapped_column(String(20))  # ok | error | not_found
+    provider_status: Mapped[str | None] = mapped_column(String(30))
+    error: Mapped[str | None] = mapped_column(String(255))
+    retryable: Mapped[bool | None] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    transfer: Mapped[Transfer] = relationship(back_populates="attempt_log")

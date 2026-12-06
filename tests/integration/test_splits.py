@@ -51,7 +51,7 @@ def test_payin_runs_the_split(client, db, approved, admin, brief):  # noqa: F811
     assert [(i["rule_name"], i["status"]) for i in split["items"]] == [
         ("Save 10%", "success"), ("Rent", "success"), ("Pastor", "pending"), ("Japa", "success")]
     pastor = split["items"][2]
-    assert pastor["transfer"]["status"] == "pending" and pastor["transfer"]["reference"].startswith("ps_")
+    assert pastor["transfer"]["status"] == "processing" and pastor["transfer"]["reference"].startswith("ps_")
     assert pastor["destination"]["name"] == "Pastor Bright"
     db.expire_all()
     transfer = db.scalars(select(Transfer)).one()

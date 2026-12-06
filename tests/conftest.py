@@ -28,13 +28,21 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 import app.db.models  # noqa: E402,F401
-from app.core.deps import get_db, get_email_provider, get_payment_router, get_verification_router  # noqa: E402
+from app.core.deps import (  # noqa: E402
+    get_db,
+    get_email_provider,
+    get_payment_router,
+    get_session_factory,
+    get_verification_router,
+)
 from app.core.rate_limit import limiter  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
 from app.domain.kyc import KycStatus  # noqa: E402
 from app.providers.payments import PaymentRouter  # noqa: E402
 from app.providers.ports import (  # noqa: E402
+    ProviderTransfer,
+    TransferRequest,
     EmailMessage,
     KycJob,
     KycResult,
@@ -112,6 +120,44 @@ class FakePaymentProvider:
         self.resolve_error: PaymentError | None = None
         self.bank_calls = 0
         self.resolve_calls = 0
+        self.transfers: dict[str, ProviderTransfer] = {}  # by reference
+        self.transfer_status = "pending"
+        self.initiate_errors: list[PaymentError] = []
+        self.lose_next_response = False  # create the transfer, then fail as if the response was lost
+        self.lookup_error: PaymentError | None = None
+        self.initiate_calls = 0
+
+    def initiate_transfer(self, request: TransferRequest) -> ProviderTransfer:
+        self.initiate_calls += 1
+        if self.initiate_errors:
+            raise self.initiate_errors.pop(0)
+        if request.reference not in self.transfers:
+            self.transfers[request.reference] = ProviderTransfer(
+                str(900_000 + len(self.transfers)), request.reference, self.transfer_status,
+                self.transfer_status.upper(), request.amount, request.currency, None)
+        if self.lose_next_response:
+            self.lose_next_response = False
+            raise PaymentError("Flutterwave unreachable: ReadTimeout", retryable=True)
+        return self.transfers[request.reference]
+
+    def get_transfer(self, transfer_id: str) -> ProviderTransfer:
+        found = next((t for t in self.transfers.values() if t.transfer_id == transfer_id), None)
+        if found is None:
+            raise PaymentError("Transfer not found", retryable=False, status_code=404)
+        return found
+
+    def find_transfer(self, reference: str) -> ProviderTransfer | None:
+        if self.lookup_error:
+            raise self.lookup_error
+        return self.transfers.get(reference)
+
+    def settle(self, reference: str, status: str, raw: str | None = None) -> ProviderTransfer:
+        """Changes the provider-side status, as Flutterwave would before sending its webhook."""
+        current = self.transfers[reference]
+        self.transfers[reference] = updated = ProviderTransfer(
+            current.transfer_id, reference, status, raw or status.upper(), current.amount, current.currency,
+            "Simulated" if status != "succeeded" else "Successful")
+        return updated
 
     def list_banks(self) -> list[Bank]:
         self.bank_calls += 1
@@ -187,6 +233,7 @@ def client(session_factory, outbox, kyc_provider, payment_provider):
             session.close()
 
     app.dependency_overrides[get_db] = _get_db
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     app.dependency_overrides[get_email_provider] = lambda: outbox
     app.dependency_overrides[get_verification_router] = lambda: VerificationRouter({"NG": kyc_provider})
     app.dependency_overrides[get_payment_router] = lambda: PaymentRouter({"NG": payment_provider})
