@@ -14,6 +14,11 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     sentry_dsn: str = ""
+    # Comma-separated browser origins allowed to call the API, e.g. "https://app.paysplit.dev".
+    cors_origins: str = ""
+    max_request_bytes: int = 8 * 1024 * 1024  # KYC liveness sends up to three 2 MB JPEGs
+    log_level: str = "INFO"
+    json_logs: bool = True
 
     jwt_secret: str = ""
     access_token_ttl_minutes: int = 15
@@ -68,6 +73,10 @@ class Settings(BaseSettings):
         if not self.pii_secret:
             self.pii_secret = self.jwt_secret
         return self
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def simulated_payins_allowed(self) -> bool:

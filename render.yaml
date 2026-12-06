@@ -17,6 +17,8 @@ services:
         sync: false
       - key: SENTRY_DSN
         sync: false
+      - key: CORS_ORIGINS
+        sync: false
       - key: FLW_SECRET_KEY
         sync: false
       - key: FLW_PUBLIC_KEY

@@ -1,3 +1,4 @@
+import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -56,7 +57,17 @@ async def _http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONRe
     )
 
 
+async def _unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
+    from app.core.logging import request_id_var
+
+    logging.getLogger("paysplit").exception("Unhandled error", exc_info=exc)
+    return JSONResponse(status_code=500, content=error_body(
+        "INTERNAL_ERROR", "Something went wrong. Quote the request id if you contact support.",
+        {"request_id": request_id_var.get()}))
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(Exception, _unhandled_error_handler)
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)
