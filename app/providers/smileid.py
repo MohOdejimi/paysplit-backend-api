@@ -113,7 +113,9 @@ class SmileIdVerificationProvider:
                 partner_params={"reference": s.reference},
             )
         except (InvalidRequestError, AuthenticationError, PermissionError) as exc:
-            logger.warning("Smile ID rejected job ref=%s: %s", s.reference, type(exc).__name__)
+            logger.warning("Smile ID rejected job ref=%s: %s status=%s code=%s smile_request_id=%s body=%s",
+                           s.reference, type(exc).__name__, exc.status_code, exc.code, exc.request_id,
+                           (exc.raw_body or "")[:500])
             retryable = not isinstance(exc, InvalidRequestError)
             raise VerificationError(str(exc), retryable=retryable) from exc
         except SmileIDError as exc:
