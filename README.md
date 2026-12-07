@@ -4,9 +4,10 @@ PaySplit gives each user a dedicated salary account. When salary lands, the user
 a percentage into savings, a fixed amount for rent, a transfer to a family member, and the rest stays in salary.
 Every kobo is tracked in a double-entry ledger, and every provider callback is verified and idempotent.
 
+- **Demo video (Loom):** https://www.loom.com/share/b13aae6878b04e5c884d62bd7cfbf0e4
 - **Live API:** https://paysplit-api-8vyu.onrender.com (free tier; the first request after idle takes ~50 s)
 - **Swagger UI:** https://paysplit-api-8vyu.onrender.com/docs, spec in [`openapi.json`](openapi.json)
-- **Postman:** [`docs/postman_collection.json`](docs/postman_collection.json) (login stores tokens automatically)
+- **Postman:** [`docs/postman_collection.json`](docs/postman_collection.json)
 - **Docs:** [tool choices](docs/tool-choices.md),
   [privacy policy](docs/privacy-policy.md)
 
@@ -100,15 +101,16 @@ python scripts/create_admin.py admin@example.com Ada Admin
 uvicorn app.main:app --reload
 ```
 
-Without provider keys the app uses console email and refuses provider calls with a clear error.
+Without `EMAIL_FROM` emails are printed to the console; without provider keys, Flutterwave and Smile ID calls fail with a clear error.
 
 ### Environment variables
 
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | `postgresql+psycopg://…` (Supabase pooler on Render). |
-| `JWT_SECRET`, `PII_SECRET` | Token signing; encryption and hashing of ID numbers. Required in production. |
-| `ENVIRONMENT` | `production` enables HSTS and refuses missing secrets. |
+| `JWT_SECRET` | Token signing. Required in production. |
+| `PII_SECRET` | Encryption and hashing of ID numbers. Falls back to `JWT_SECRET` when empty; set its own value in production. |
+| `ENVIRONMENT` | `production` enables HSTS and refuses to start without `JWT_SECRET`. |
 | `FLW_SECRET_KEY`, `FLW_PUBLIC_KEY`, `FLW_WEBHOOK_HASH` | Flutterwave. `FLWSECK_TEST-…` keys enable test-only endpoints. |
 | `FLW_TEST_TRANSFER_OUTCOME` | `success` or `failed` for new sandbox transfers. |
 | `SMILE_ID_PARTNER_ID`, `SMILE_ID_API_KEY`, `SMILE_ID_CALLBACK_URL`, `SMILE_ID_ENVIRONMENT` | Smile ID. |
@@ -121,8 +123,8 @@ Without provider keys the app uses console email and refuses provider calls with
 ### Tests
 
 ```bash
-pytest                                   # ~250 tests on SQLite, ~1 min
-TEST_POSTGRES_URL=postgresql+psycopg://postgres:pg@localhost:5432/paysplit pytest -m postgres   # locking and triggers
+pytest                                   # ~250 tests on SQLite, 1-2 min; Postgres-only tests are skipped
+TEST_POSTGRES_URL=postgresql+psycopg://postgres:pg@localhost:5432/paysplit pytest   # also runs locking and trigger tests
 python scripts/export_api_docs.py        # regenerate openapi.json and the Postman collection
 ```
 
@@ -185,7 +187,7 @@ Render's free tier sleeps, so an in-process scheduler would stop with it. A GitH
 ## Known limitations
 
 - Pay-ins are simulated (above). Flutterwave's sandbox account-name lookup returns 503, so with test keys a failed
-  lookup is saved as "Sandbox Account" with `name_verified: false`.
+  lookup is saved as "Sandbox Account 0032" (last 4 digits) with `name_verified: false`.
 - The sandbox transfer balance is ₦0, so test transfers can stay `NEW` at Flutterwave; use the simulate endpoint.
 - Only Nigeria (NGN, NIN through Smile ID) is wired up. BVN needs Smile ID's OTP flow, not built yet.
 - GitHub's scheduled workflows can run late, and a free Render instance is slow on its first request after idle.
